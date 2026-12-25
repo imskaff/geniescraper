@@ -1,4 +1,4 @@
-// The one place the extension fetches third-party data. It only ever talks to hosts it has been given permission
+// The one place the lookups fetch third-party data (Apple Music pages are fetched by background/ports.ts). It only ever talks to hosts it has been given permission
 // for, sends no cookies and no referrer, refuses redirects, and turns every failure into null so a lookup can
 // never break a read.
 import { isFirefox } from "../shared/settings";
