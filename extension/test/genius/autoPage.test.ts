@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { PasteService } from "../../src/background/paste";
+import type { QueueItem, QueueKind } from "../../src/core/models";
 import type { GeniusRequest } from "../../src/shared/messages";
 import { PASTE_KEY, normalisePaste } from "../../src/core/paste";
+import { fillStep } from "../../src/genius/fill";
 import { GeniusPage } from "../../src/genius/page";
 import { boxOf, comboboxByLabel } from "../../src/genius/selectors";
 import { SETTINGS_KEY } from "../../src/shared/settings";
@@ -40,12 +42,14 @@ function trusted<T extends Event>(event: T): T {
 }
 
 /** The page, the worker's paste service and the fake form, with the worker's notices delivered to the page. */
-function setup(options: FakeOptions = {}) {
+function setup(options: FakeOptions = {}, autoPaceSeconds = 0.2) {
   const fake = loadFakeGenius(options);
   const browser = fakeBrowser({ geniusTabs: [{ id: 7, active: true }] });
   const session = memoryStore();
-  const asked: { type: string; source?: string; at: number }[] = [];
+  const asked: { type: string; source?: string; outcome?: unknown; at: number }[] = [];
   const holder: { page?: GeniusPage } = {};
+  /** What a test does right after the page reported a step. */
+  const afterReport = { do: (): void => undefined };
   const ports = {
     ...browser.ports,
     notifyGenius: (_tab: number, notice: Parameters<typeof browser.ports.notifyGenius>[1]) => {
@@ -56,16 +60,19 @@ function setup(options: FakeOptions = {}) {
   const service = new PasteService(
     ports,
     // The shortest pace and a quick settle, so a whole run takes about a second.
-    { settings: memoryStore({ [SETTINGS_KEY]: { autocompleteWaitSeconds: 0.2, autoPaceSeconds: 0.2 } }), session },
+    { settings: memoryStore({ [SETTINGS_KEY]: { autocompleteWaitSeconds: 0.2, autoPaceSeconds } }), session },
     () => Date.now(),
   );
   const send = (request: GeniusRequest): Promise<unknown> => {
     asked.push({
       type: request.type,
       ...(request.type === "paste-begin" && request.source ? { source: request.source } : {}),
+      ...(request.type === "paste-report" ? { outcome: request.outcome } : {}),
       at: Date.now(),
     });
-    return service.fromGenius(request);
+    const answer = service.fromGenius(request);
+    if (request.type === "paste-report") afterReport.do();
+    return answer;
   };
   const page = new GeniusPage({ doc: fake.doc, send, timing: TIMING });
   holder.page = page;
@@ -83,7 +90,7 @@ function setup(options: FakeOptions = {}) {
     chip.textContent = text;
     writerBox().append(chip);
   };
-  return { fake, page, send, service, session, stored, begin, choose, asked, writerBox };
+  return { fake, page, send, service, session, stored, begin, choose, asked, writerBox, afterReport };
 }
 
 describe("an automatic run", () => {
@@ -398,5 +405,155 @@ describe("the release date steps in an automatic run", () => {
     await page.whenAutoIdle();
     expect(stored()).toMatchObject({ auto: "paused", pauseReason: "problem", position: 0, busy: false });
     expect(stored().message).toBe("Open the Tags and Albums section, then press Next.");
+  });
+});
+
+describe("values the form already has", () => {
+  const FULL: [QueueKind, string][] = [
+    ["written_by", "Billie Eilish"],
+    ["produced_by", "FINNEAS"],
+    ["role", "Mixing Engineer"],
+    ["artist", "Taylor Swift"],
+    ["youtube_url", URL],
+  ];
+  const TOTAL = FULL.length;
+
+  /** Put values on the form before the run, as an earlier paste left them. */
+  async function preset(doc: Document, items: readonly QueueItem[]): Promise<void> {
+    for (const item of items) {
+      expect(await fillStep(item, { doc, timing: TIMING, autoConfirm: true })).toMatchObject({ status: "filled" });
+    }
+  }
+
+  /** How long the loop waited after each step: from its report to the request for the next one. */
+  function pauses(asked: readonly { type: string; at: number }[]): number[] {
+    return asked.flatMap((entry, i) => {
+      const next = asked[i + 1];
+      return entry.type === "paste-report" && next?.type === "paste-begin" ? [next.at - entry.at] : [];
+    });
+  }
+
+  it("goes through them without a pause, changing nothing", async () => {
+    const { fake, page, stored, begin, asked, writerBox } = setup({}, 1);
+    await preset(fake.doc, FULL);
+    const chosen = [...fake.chosen];
+    await begin(FULL);
+    await page.whenAutoIdle();
+
+    expect(stored()).toMatchObject({ position: TOTAL, auto: "off", pauseReason: "" });
+    expect(pauses(asked)).toHaveLength(TOTAL - 1);
+    expect(Math.max(...pauses(asked))).toBeLessThan(500); // the pace is a second
+    expect(fake.chosen).toEqual(chosen);
+    expect(chipsIn(writerBox())).toEqual(["Billie Eilish"]);
+    expect(rowChips(fake.form)).toEqual([{ role: ["Mixing Engineer"], artists: ["Taylor Swift"] }]);
+    expect(fake.saveClicks + fake.cancelClicks + fake.submits).toBe(0);
+  });
+
+  it("still pauses after each value it typed when the two kinds alternate, and fills each field once", async () => {
+    const { fake, page, stored, begin, asked, writerBox } = setup({}, 0.6);
+    await preset(fake.doc, [
+      ["written_by", "Billie Eilish"],
+      ["role", "Mixing Engineer"],
+    ]);
+    // There, typed, there, typed, there (typed two steps before), last.
+    await begin([
+      ["written_by", "Billie Eilish"],
+      ["written_by", "Taylor Swift"],
+      ["role", "Mixing Engineer"],
+      ["artist", "FINNEAS"],
+      ["written_by", "Taylor Swift"],
+      ["youtube_url", URL],
+    ]);
+    await page.whenAutoIdle();
+
+    expect(stored()).toMatchObject({ position: 6, auto: "off" });
+    const waited = pauses(asked);
+    expect(waited).toHaveLength(5);
+    expect(waited.map((ms) => ms >= 590)).toEqual([false, true, false, true, false]);
+    expect([waited[0], waited[2], waited[4]].every((ms) => (ms ?? 999) < 300)).toBe(true);
+    expect(chipsIn(writerBox()).sort()).toEqual(["Billie Eilish", "Taylor Swift"]);
+    expect(rowChips(fake.form)).toEqual([{ role: ["Mixing Engineer"], artists: ["FINNEAS"] }]);
+    expect(fake.saveClicks + fake.cancelClicks + fake.submits).toBe(0);
+  });
+
+  it("tells the worker no more than before: a status and a message", async () => {
+    const { fake, page, service, begin, asked } = setup();
+    await preset(fake.doc, FULL);
+    await begin(FULL);
+    await page.whenAutoIdle();
+    await service.command({ type: "paste-start", title: "Song", queue: FULL });
+    await page.next(); // and the same for a press of the Next key
+    const outcomes = asked.filter((a) => a.type === "paste-report").map((a) => a.outcome);
+    expect(outcomes).toHaveLength(TOTAL + 1);
+    for (const outcome of outcomes) {
+      expect(outcome).toEqual({ status: "filled", message: expect.any(String) as string });
+      expect(Object.keys(outcome as object)).toEqual(["status", "message"]);
+    }
+  });
+
+  it.each([
+    ["paste-auto-pause", { active: true, auto: "paused", pauseReason: "user" }],
+    ["paste-stop", { active: false, auto: "off", pauseReason: "" }],
+  ] as const)("%s takes effect in the middle of them", async (command, expected) => {
+    const { fake, page, service, stored, begin, asked, afterReport } = setup();
+    await preset(fake.doc, FULL);
+    const reports = (): number => asked.filter((a) => a.type === "paste-report").length;
+    // The panel's button, pressed as the second step reports.
+    afterReport.do = () => {
+      if (reports() === 2) void service.command({ type: command });
+    };
+    await begin(FULL);
+    await page.whenAutoIdle();
+    expect(stored()).toMatchObject({ ...expected, position: 2, busy: false });
+    await wait(50);
+    expect(reports()).toBe(2);
+    if (command === "paste-stop") return;
+
+    await service.command({ type: "paste-auto-start" });
+    await page.whenAutoIdle();
+    expect(stored()).toMatchObject({ position: TOTAL, auto: "off" });
+    expect(reports()).toBe(TOTAL);
+  });
+
+  it("a real click in the form pauses the run in the middle of them", async () => {
+    const { fake, page, stored, begin, asked, afterReport } = setup();
+    await preset(fake.doc, FULL);
+    afterReport.do = () => {
+      if (asked.filter((a) => a.type === "paste-report").length !== 2) return;
+      const click = trusted(new MouseEvent("mousedown", { bubbles: true }));
+      fake.form.dispatchEvent(click);
+      page.onUserActivity(click);
+    };
+    await begin(FULL);
+    await page.whenAutoIdle();
+    expect(stored()).toMatchObject({ auto: "paused", pauseReason: "input", position: 2, busy: false });
+  });
+
+  it("keeps the pause when the worker does not move on, so a repeated step cannot spin", async () => {
+    const { fake, stored, service } = setup();
+    await preset(fake.doc, FULL);
+    await service.command({ type: "paste-start", title: "Song", queue: FULL });
+    let begins = 0;
+    const page: GeniusPage = new GeniusPage({
+      doc: fake.doc,
+      timing: TIMING,
+      // A worker that hands out the first step every time and ignores its report.
+      send: (request) => {
+        if (request.type === "paste-begin") {
+          begins++;
+          const [item] = FULL;
+          const data = { action: "fill", item, position: 0, autoConfirm: true, settleMs: 60, paceMs: 200 };
+          return Promise.resolve({ ok: true, data });
+        }
+        return Promise.resolve({ ok: true, data: { ...stored(), auto: "running" } });
+      },
+    });
+    page.setActive(true);
+    page.setAuto("running");
+    await wait(500);
+    page.setAuto("paused");
+    await page.whenAutoIdle();
+    expect(begins).toBeGreaterThanOrEqual(2);
+    expect(begins).toBeLessThanOrEqual(4);
   });
 });
