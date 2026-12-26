@@ -135,20 +135,23 @@ describe("Start pasting in the button row", () => {
     expect(startButton(root)?.classList.contains("magic")).toBe(false);
   });
 
-  it("is absent when the settings leave nothing to paste", async () => {
-    const { root, panel } = await toReview();
-    for (const key of [
-      "scrapeCore",
-      "scrapeAdditional",
-      "scrapeCopyright",
-      "scrapeYoutube",
-      "scrapeCoverArt",
-      "scrapeReleaseDate",
-    ] as const) {
-      await panel.setSetting(key, false);
+  it("is absent when the settings leave nothing to paste, with a track open or not", async () => {
+    for (const go of [toReview, toReviewOpen]) {
+      const { root, panel } = await go();
+      expect(startButton(root)).not.toBeNull();
+      for (const key of [
+        "scrapeCore",
+        "scrapeAdditional",
+        "scrapeCopyright",
+        "scrapeYoutube",
+        "scrapeCoverArt",
+        "scrapeReleaseDate",
+      ] as const) {
+        await panel.setSetting(key, false);
+      }
+      await flush();
+      expect(startButton(root)).toBeNull();
     }
-    await flush();
-    expect(startButton(root)).toBeNull();
   });
 
   it("is not shown over settings", async () => {
