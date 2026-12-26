@@ -1,0 +1,801 @@
+{
+ "sza-sos-t1.album": {
+  "url": "https://music.apple.com/us/album/sos/1658650093",
+  "data": {
+   "url": "https://music.apple.com/us/album/sos/1658650093",
+   "albumTitle": "SOS",
+   "artist": "SZA",
+   "trackCount": 23,
+   "trackTitles": [
+    "SOS",
+    "Kill Bill",
+    "Seek & Destroy",
+    "Low",
+    "Love Language",
+    "Blind",
+    "Used (feat. Don Toliver)",
+    "Snooze",
+    "Notice Me",
+    "Gone Girl",
+    "Smoking on my Ex Pack",
+    "Ghost in the Machine (feat. Phoebe Bridgers)",
+    "F2F",
+    "Nobody Gets Me",
+    "Conceited",
+    "Special",
+    "Too Late",
+    "Far",
+    "Shirt",
+    "Open Arms (feat. Travis Scott)",
+    "I Hate U",
+    "Good Days",
+    "Forgiveless (feat. Ol' Dirty Bastard)"
+   ],
+   "trackUrls": [
+    "https://music.apple.com/us/song/sos/1658650487",
+    "https://music.apple.com/us/song/kill-bill/1658650488",
+    "https://music.apple.com/us/song/seek-destroy/1658650490",
+    "https://music.apple.com/us/song/low/1658650491",
+    "https://music.apple.com/us/song/love-language/1658650495",
+    "https://music.apple.com/us/song/blind/1658650496",
+    "https://music.apple.com/us/song/used-feat-don-toliver/1658650497",
+    "https://music.apple.com/us/song/snooze/1658650499",
+    "https://music.apple.com/us/song/notice-me/1658650501",
+    "https://music.apple.com/us/song/gone-girl/1658650502",
+    "https://music.apple.com/us/song/smoking-on-my-ex-pack/1658650503",
+    "https://music.apple.com/us/song/ghost-in-the-machine-feat-phoebe-bridgers/1658650510",
+    "https://music.apple.com/us/song/f2f/1658650511",
+    "https://music.apple.com/us/song/nobody-gets-me/1658650791",
+    "https://music.apple.com/us/song/conceited/1658650793",
+    "https://music.apple.com/us/song/special/1658650795",
+    "https://music.apple.com/us/song/too-late/1658650796",
+    "https://music.apple.com/us/song/far/1658650797",
+    "https://music.apple.com/us/song/shirt/1658650799",
+    "https://music.apple.com/us/song/open-arms-feat-travis-scott/1658650800",
+    "https://music.apple.com/us/song/i-hate-u/1658650801",
+    "https://music.apple.com/us/song/good-days/1658650802",
+    "https://music.apple.com/us/song/forgiveless-feat-ol-dirty-bastard/1658650804"
+   ],
+   "phonographicCopyright": "℗ 2022 Top Dawg Entertainment, under exclusive license to RCA Records",
+   "copyrightNotice": "",
+   "coverArtUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/62/93/13/6293132e-20ff-67ab-3d1f-96bb6797a6ba/196589564955.jpg/1000x1000bb.png",
+   "releaseDate": "2022-12-09"
+  }
+ },
+ "sza-sos-t1.song": {
+  "url": "https://music.apple.com/us/song/sos/1658650487",
+  "data": {
+   "title": "SOS",
+   "artist": "SZA",
+   "credits": [
+    {
+     "role": "Vocals",
+     "artists": [
+      "SZA"
+     ]
+    },
+    {
+     "role": "Songwriter",
+     "artists": [
+      "Jahlil Gunter",
+      "Rob Bisel",
+      "Gabriel Samuel Hardeman",
+      "Solána Rowe"
+     ]
+    },
+    {
+     "role": "Producer",
+     "artists": [
+      "Jay Versace"
+     ]
+    },
+    {
+     "role": "Mixing Engineer",
+     "artists": [
+      "Shawn Everett",
+      "Rob Bisel"
+     ]
+    },
+    {
+     "role": "Mastering Engineer",
+     "artists": [
+      "Dale Becker"
+     ]
+    },
+    {
+     "role": "Assistant Engineer",
+     "artists": [
+      "Katie Harvey",
+      "Noah McCorkle"
+     ]
+    },
+    {
+     "role": "Engineer",
+     "artists": [
+      "Carson Graham"
+     ]
+    }
+   ],
+   "coverArtUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/62/93/13/6293132e-20ff-67ab-3d1f-96bb6797a6ba/196589564955.jpg/1000x1000bb.png",
+   "releaseDate": "2022-12-09",
+   "warnings": []
+  }
+ },
+ "rodrigo-sour-t6.album": {
+  "url": "https://music.apple.com/us/album/sour/1560734944",
+  "data": {
+   "url": "https://music.apple.com/us/album/sour/1560734944",
+   "albumTitle": "SOUR",
+   "artist": "Olivia Rodrigo",
+   "trackCount": 11,
+   "trackTitles": [
+    "brutal",
+    "traitor",
+    "drivers license",
+    "1 step forward, 3 steps back",
+    "deja vu",
+    "good 4 u",
+    "enough for you",
+    "happier",
+    "jealousy, jealousy",
+    "favorite crime",
+    "hope ur ok"
+   ],
+   "trackUrls": [
+    "https://music.apple.com/us/song/brutal/1560735471",
+    "https://music.apple.com/us/song/traitor/1560735476",
+    "https://music.apple.com/us/song/drivers-license/1560735480",
+    "https://music.apple.com/us/song/1-step-forward-3-steps-back/1560735846",
+    "https://music.apple.com/us/song/deja-vu/1560735847",
+    "https://music.apple.com/us/song/good-4-u/1560735856",
+    "https://music.apple.com/us/song/enough-for-you/1560735858",
+    "https://music.apple.com/us/song/happier/1560735859",
+    "https://music.apple.com/us/song/jealousy-jealousy/1560735861",
+    "https://music.apple.com/us/song/favorite-crime/1560735864",
+    "https://music.apple.com/us/song/hope-ur-ok/1560735870"
+   ],
+   "phonographicCopyright": "℗ 2021 Olivia Rodrigo, under exclusive license to Geffen Records",
+   "copyrightNotice": "",
+   "coverArtUrl": "",
+   "releaseDate": "2021-05-21"
+  }
+ },
+ "rodrigo-sour-t6.song": {
+  "url": "https://music.apple.com/us/song/good-4-u/1560735856",
+  "data": {
+   "title": "good 4 u",
+   "artist": "Olivia Rodrigo",
+   "credits": [
+    {
+     "role": "Vocals",
+     "artists": [
+      "Olivia Rodrigo"
+     ]
+    },
+    {
+     "role": "Background Vocals",
+     "artists": [
+      "Olivia Rodrigo",
+      "Alexander 23",
+      "Daniel Nigro"
+     ]
+    },
+    {
+     "role": "Bass",
+     "artists": [
+      "Alexander 23",
+      "Daniel Nigro"
+     ]
+    },
+    {
+     "role": "Electric Guitar",
+     "artists": [
+      "Alexander 23",
+      "Daniel Nigro"
+     ]
+    },
+    {
+     "role": "Drum Programmer",
+     "artists": [
+      "Alexander 23",
+      "Daniel Nigro"
+     ]
+    },
+    {
+     "role": "Programmer",
+     "artists": [
+      "Alexander 23",
+      "Daniel Nigro"
+     ]
+    },
+    {
+     "role": "Synthesizer",
+     "artists": [
+      "Daniel Nigro"
+     ]
+    },
+    {
+     "role": "Acoustic Guitar",
+     "artists": [
+      "Daniel Nigro"
+     ]
+    },
+    {
+     "role": "Songwriter",
+     "artists": [
+      "Olivia Rodrigo",
+      "Daniel Nigro",
+      "Hayley Williams",
+      "Josh Farro"
+     ]
+    },
+    {
+     "role": "Co-Producer",
+     "artists": [
+      "Alexander 23"
+     ]
+    },
+    {
+     "role": "Producer",
+     "artists": [
+      "Daniel Nigro"
+     ]
+    },
+    {
+     "role": "Recording Engineer",
+     "artists": [
+      "Daniel Nigro"
+     ]
+    },
+    {
+     "role": "Assistant Recording Engineer",
+     "artists": [
+      "Ryan Linvill",
+      "Dan Viafore"
+     ]
+    },
+    {
+     "role": "Mixing Engineer",
+     "artists": [
+      "Mitch McCarthy"
+     ]
+    },
+    {
+     "role": "Mastering Engineer",
+     "artists": [
+      "Randy Merrill"
+     ]
+    },
+    {
+     "role": "Immersive Mixing Engineer",
+     "artists": [
+      "Dustin Richardson"
+     ]
+    }
+   ],
+   "coverArtUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/02/ed/8c/02ed8cab-c089-2fdd-7ce6-ab334a9a4e19/21UMGIM26093.rgb.jpg/1000x1000bb.png",
+   "releaseDate": "2021-05-14",
+   "warnings": []
+  }
+ },
+ "eilish-hmhas-t3.album": {
+  "url": "https://music.apple.com/us/album/hit-me-hard-and-soft/1739659134",
+  "data": {
+   "url": "https://music.apple.com/us/album/hit-me-hard-and-soft/1739659134",
+   "albumTitle": "HIT ME HARD AND SOFT",
+   "artist": "Billie Eilish",
+   "trackCount": 11,
+   "trackTitles": [
+    "SKINNY",
+    "LUNCH",
+    "CHIHIRO",
+    "BIRDS OF A FEATHER",
+    "WILDFLOWER",
+    "THE GREATEST",
+    "L’AMOUR DE MA VIE",
+    "THE DINER",
+    "BITTERSUITE",
+    "BLUE",
+    "HIT ME HARD AND SOFT"
+   ],
+   "trackUrls": [
+    "https://music.apple.com/us/song/skinny/1739659137",
+    "https://music.apple.com/us/song/lunch/1739659140",
+    "https://music.apple.com/us/song/chihiro/1739659141",
+    "https://music.apple.com/us/song/birds-of-a-feather/1739659142",
+    "https://music.apple.com/us/song/wildflower/1739659144",
+    "https://music.apple.com/us/song/the-greatest/1739659145",
+    "https://music.apple.com/us/song/lamour-de-ma-vie/1739659149",
+    "https://music.apple.com/us/song/the-diner/1739659150",
+    "https://music.apple.com/us/song/bittersuite/1739659277",
+    "https://music.apple.com/us/song/blue/1739659278",
+    ""
+   ],
+   "phonographicCopyright": "℗ 2024 Darkroom/Interscope Records",
+   "copyrightNotice": "",
+   "coverArtUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/92/9f/69/929f69f1-9977-3a44-d674-11f70c852d1b/24UMGIM36186.rgb.jpg/1000x1000bb.png",
+   "releaseDate": "2024-05-17"
+  }
+ },
+ "eilish-hmhas-t3.song": {
+  "url": "https://music.apple.com/us/song/chihiro/1739659141",
+  "data": {
+   "title": "CHIHIRO",
+   "artist": "Billie Eilish",
+   "credits": [
+    {
+     "role": "Vocals",
+     "artists": [
+      "Billie Eilish",
+      "FINNEAS"
+     ]
+    },
+    {
+     "role": "Keyboards",
+     "artists": [
+      "Billie Eilish",
+      "FINNEAS"
+     ]
+    },
+    {
+     "role": "Synthesizer",
+     "artists": [
+      "FINNEAS"
+     ]
+    },
+    {
+     "role": "Programmer",
+     "artists": [
+      "FINNEAS"
+     ]
+    },
+    {
+     "role": "Bass",
+     "artists": [
+      "FINNEAS"
+     ]
+    },
+    {
+     "role": "Percussion",
+     "artists": [
+      "FINNEAS"
+     ]
+    },
+    {
+     "role": "Guitar",
+     "artists": [
+      "FINNEAS"
+     ]
+    },
+    {
+     "role": "Glockenspiel",
+     "artists": [
+      "FINNEAS"
+     ]
+    },
+    {
+     "role": "Drums",
+     "artists": [
+      "FINNEAS"
+     ]
+    },
+    {
+     "role": "Songwriter",
+     "artists": [
+      "Billie Eilish",
+      "FINNEAS"
+     ]
+    },
+    {
+     "role": "Composer",
+     "artists": [
+      "Billie Eilish"
+     ]
+    },
+    {
+     "role": "Audio Editor",
+     "artists": [
+      "Billie Eilish",
+      "FINNEAS"
+     ]
+    },
+    {
+     "role": "Producer",
+     "artists": [
+      "FINNEAS"
+     ]
+    },
+    {
+     "role": "Vocal Recording Engineer",
+     "artists": [
+      "FINNEAS"
+     ]
+    },
+    {
+     "role": "Assistant Mastering Engineer",
+     "artists": [
+      "Katie Harvey",
+      "Noah McCorkle"
+     ]
+    },
+    {
+     "role": "Mixing Engineer",
+     "artists": [
+      "Aron Forbes",
+      "Jon Castelli"
+     ]
+    },
+    {
+     "role": "Assistant Mixing Engineer",
+     "artists": [
+      "Brad Lauchert"
+     ]
+    },
+    {
+     "role": "Mastering Engineer",
+     "artists": [
+      "Dale Becker"
+     ]
+    },
+    {
+     "role": "Immersive Mastering Engineer",
+     "artists": [
+      "Dale Becker"
+     ]
+    },
+    {
+     "role": "Immersive Mixing Engineer",
+     "artists": [
+      "Matt Cerritos"
+     ]
+    }
+   ],
+   "coverArtUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/92/9f/69/929f69f1-9977-3a44-d674-11f70c852d1b/24UMGIM36186.rgb.jpg/1000x1000bb.png",
+   "releaseDate": "2024-05-17",
+   "warnings": []
+  }
+ },
+ "swift-ttpd-t1.album": {
+  "url": "https://music.apple.com/us/album/the-tortured-poets-department/1736268215",
+  "data": {
+   "url": "https://music.apple.com/us/album/the-tortured-poets-department/1736268215",
+   "albumTitle": "THE TORTURED POETS DEPARTMENT",
+   "artist": "Taylor Swift",
+   "trackCount": 17,
+   "trackTitles": [
+    "Fortnight (feat. Post Malone)",
+    "The Tortured Poets Department",
+    "My Boy Only Breaks His Favorite Toys",
+    "Down Bad",
+    "So Long, London",
+    "But Daddy I Love Him",
+    "Fresh Out The Slammer",
+    "Florida!!! (feat. Florence + the Machine)",
+    "Guilty as Sin?",
+    "Who’s Afraid of Little Old Me?",
+    "I Can Fix Him (No Really I Can)",
+    "loml",
+    "I Can Do It With a Broken Heart",
+    "The Smallest Man Who Ever Lived",
+    "The Alchemy",
+    "Clara Bow",
+    "All’s fair in love and poetry..."
+   ],
+   "trackUrls": [
+    "https://music.apple.com/us/song/fortnight-feat-post-malone/1736268216",
+    "https://music.apple.com/us/song/the-tortured-poets-department/1736268219",
+    "https://music.apple.com/us/song/my-boy-only-breaks-his-favorite-toys/1736268220",
+    "https://music.apple.com/us/song/down-bad/1736268225",
+    "https://music.apple.com/us/song/so-long-london/1736268498",
+    "https://music.apple.com/us/song/but-daddy-i-love-him/1736268499",
+    "https://music.apple.com/us/song/fresh-out-the-slammer/1736268500",
+    "https://music.apple.com/us/song/florida-feat-florence-the-machine/1736268501",
+    "https://music.apple.com/us/song/guilty-as-sin/1736268502",
+    "https://music.apple.com/us/song/whos-afraid-of-little-old-me/1736268510",
+    "https://music.apple.com/us/song/i-can-fix-him-no-really-i-can/1736268512",
+    "https://music.apple.com/us/song/loml/1736268515",
+    "https://music.apple.com/us/song/i-can-do-it-with-a-broken-heart/1736268517",
+    "https://music.apple.com/us/song/the-smallest-man-who-ever-lived/1736268518",
+    "https://music.apple.com/us/song/the-alchemy/1736268524",
+    "https://music.apple.com/us/song/clara-bow/1736268767",
+    ""
+   ],
+   "phonographicCopyright": "℗ 2024 Taylor Swift",
+   "copyrightNotice": "",
+   "coverArtUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/6b/7d/61/6b7d61e4-e6f1-83bc-d645-463aa06b33c4/24UMGIM29563.rgb.jpg/1000x1000bb.png",
+   "releaseDate": "2024-04-19"
+  }
+ },
+ "swift-ttpd-t1.song": {
+  "url": "https://music.apple.com/us/song/fortnight-feat-post-malone/1736268216",
+  "data": {
+   "title": "Fortnight (feat. Post Malone)",
+   "artist": "Taylor Swift",
+   "credits": [
+    {
+     "role": "Lead Vocals",
+     "artists": [
+      "Taylor Swift",
+      "Post Malone"
+     ]
+    },
+    {
+     "role": "Programmer",
+     "artists": [
+      "Jack Antonoff"
+     ]
+    },
+    {
+     "role": "Drums",
+     "artists": [
+      "Jack Antonoff",
+      "Sean Hutchinson"
+     ]
+    },
+    {
+     "role": "Synthesizer",
+     "artists": [
+      "Jack Antonoff"
+     ]
+    },
+    {
+     "role": "Percussion",
+     "artists": [
+      "Jack Antonoff"
+     ]
+    },
+    {
+     "role": "Electric Guitar",
+     "artists": [
+      "Jack Antonoff"
+     ]
+    },
+    {
+     "role": "Acoustic Guitar",
+     "artists": [
+      "Jack Antonoff"
+     ]
+    },
+    {
+     "role": "Composer",
+     "artists": [
+      "Taylor Swift",
+      "Austin Post",
+      "Jack Antonoff"
+     ]
+    },
+    {
+     "role": "Producer",
+     "artists": [
+      "Taylor Swift",
+      "Jack Antonoff"
+     ]
+    },
+    {
+     "role": "Assistant Recording Engineer",
+     "artists": [
+      "Jon Sher",
+      "Jack Manning",
+      "Lauren Marquez"
+     ]
+    },
+    {
+     "role": "Vocal Producer",
+     "artists": [
+      "Louis Bell"
+     ]
+    },
+    {
+     "role": "Vocal Recording Engineer",
+     "artists": [
+      "Louis Bell"
+     ]
+    },
+    {
+     "role": "Mixing Engineer",
+     "artists": [
+      "Serban Ghenea"
+     ]
+    },
+    {
+     "role": "Assistant Mixing Engineer",
+     "artists": [
+      "Bryce Bordone"
+     ]
+    },
+    {
+     "role": "Recording Engineer",
+     "artists": [
+      "Laura Sisk",
+      "Oli Jacobs",
+      "Sean Hutchinson",
+      "Michael Riddleberger"
+     ]
+    },
+    {
+     "role": "Mastering Engineer",
+     "artists": [
+      "Randy Merrill"
+     ]
+    }
+   ],
+   "coverArtUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/6b/7d/61/6b7d61e4-e6f1-83bc-d645-463aa06b33c4/24UMGIM29563.rgb.jpg/1000x1000bb.png",
+   "releaseDate": "2024-04-19",
+   "warnings": []
+  }
+ },
+ "kendrick-nlu-single.album": {
+  "url": "https://music.apple.com/us/album/not-like-us-single/1781353928",
+  "data": {
+   "url": "https://music.apple.com/us/album/not-like-us-single/1781353928",
+   "albumTitle": "Not Like Us",
+   "artist": "Kendrick Lamar",
+   "trackCount": 1,
+   "trackTitles": [
+    "Not Like Us"
+   ],
+   "trackUrls": [
+    "https://music.apple.com/us/song/not-like-us/1781353929"
+   ],
+   "phonographicCopyright": "℗ 2024 Kendrick Lamar, under exclusive license to Interscope Records",
+   "copyrightNotice": "",
+   "coverArtUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/31/3a/3f/313a3fbc-bb8f-80c7-b5a2-e226869a38cd/24UMGIM51924.rgb.jpg/1000x1000bb.png",
+   "releaseDate": "2024-05-04"
+  }
+ },
+ "kendrick-nlu-single.song": {
+  "url": "https://music.apple.com/us/song/not-like-us/1781353929",
+  "data": {
+   "title": "Not Like Us",
+   "artist": "Kendrick Lamar",
+   "credits": [
+    {
+     "role": "Lyrics",
+     "artists": [
+      "Kendrick Lamar"
+     ]
+    },
+    {
+     "role": "Composer",
+     "artists": [
+      "Mark Spears",
+      "Sean Momberger",
+      "Dijon McFarlane",
+      "Ray Charles"
+     ]
+    },
+    {
+     "role": "Producer",
+     "artists": [
+      "Mustard"
+     ]
+    },
+    {
+     "role": "Co-Producer",
+     "artists": [
+      "Sean Momberger",
+      "Sounwave"
+     ]
+    },
+    {
+     "role": "Mixing Engineer",
+     "artists": [
+      "Johnathan Turner"
+     ]
+    },
+    {
+     "role": "Mastering Engineer",
+     "artists": [
+      "Nicolas De Porcel"
+     ]
+    },
+    {
+     "role": "Recording Engineer",
+     "artists": [
+      "Ray Charles"
+     ]
+    }
+   ],
+   "coverArtUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/31/3a/3f/313a3fbc-bb8f-80c7-b5a2-e226869a38cd/24UMGIM51924.rgb.jpg/1000x1000bb.png",
+   "releaseDate": "2024-05-04",
+   "warnings": []
+  }
+ },
+ "rosalia-con-altura.album": {
+  "url": "https://music.apple.com/us/album/con-altura-feat-el-guincho-single/1457085973",
+  "data": {
+   "url": "https://music.apple.com/us/album/con-altura-feat-el-guincho-single/1457085973",
+   "albumTitle": "Con Altura (feat. El Guincho)",
+   "artist": "ROSALÍA & J Balvin",
+   "trackCount": 1,
+   "trackTitles": [
+    "Con Altura (feat. El Guincho)"
+   ],
+   "trackUrls": [
+    "https://music.apple.com/us/song/con-altura-feat-el-guincho/1457085979"
+   ],
+   "phonographicCopyright": "℗ 2019 Columbia Records, a Division of Sony Music Entertainment",
+   "copyrightNotice": "",
+   "coverArtUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/82/72/d5/8272d5ad-49b7-f80a-59ec-0160215d2b86/886447616925.jpg/1000x1000bb.png",
+   "releaseDate": "2019-03-28"
+  }
+ },
+ "rosalia-con-altura.song": {
+  "url": "https://music.apple.com/us/song/con-altura-feat-el-guincho/1457085979",
+  "data": {
+   "title": "Con Altura (feat. El Guincho)",
+   "artist": "ROSALÍA & J Balvin",
+   "credits": [
+    {
+     "role": "Vocals",
+     "artists": [
+      "ROSALÍA",
+      "J Balvin"
+     ]
+    },
+    {
+     "role": "Programmer",
+     "artists": [
+      "El Guincho"
+     ]
+    },
+    {
+     "role": "Songwriter",
+     "artists": [
+      "Pablo Diaz-Reixa",
+      "Teo Halm",
+      "Mariachi Budda",
+      "Adam Feeney",
+      "Alejandro Ramírez Suárez",
+      "Jose Alvaro Osorio Balvin",
+      "Rosalía Vila Tobella"
+     ]
+    },
+    {
+     "role": "Producer",
+     "artists": [
+      "ROSALÍA",
+      "El Guincho",
+      "Frank Dukes"
+     ]
+    },
+    {
+     "role": "Recording Engineer",
+     "artists": [
+      "El Guincho",
+      "Morning Estrada"
+     ]
+    },
+    {
+     "role": "Additional Producer",
+     "artists": [
+      "Teo Halm"
+     ]
+    },
+    {
+     "role": "Mixing Engineer",
+     "artists": [
+      "Manny Marroquin"
+     ]
+    },
+    {
+     "role": "Assistant Engineer",
+     "artists": [
+      "Chris Galland",
+      "Robin Florent",
+      "Jeremie Inhaber"
+     ]
+    },
+    {
+     "role": "Mastering Engineer",
+     "artists": [
+      "Michelle Mancini"
+     ]
+    }
+   ],
+   "coverArtUrl": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/82/72/d5/8272d5ad-49b7-f80a-59ec-0160215d2b86/886447616925.jpg/1000x1000bb.png",
+   "releaseDate": "2019-03-28",
+   "warnings": []
+  }
+ }
+}

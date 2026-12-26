@@ -8,7 +8,19 @@ export interface TabState {
   url: string;
 }
 
+/** What a site answered: the final address after redirects, and the page's text ("" unless the status is 200). */
+export interface FetchedPage {
+  status: number;
+  url: string;
+  html: string;
+}
+
 export interface BrowserPorts {
+  /**
+   * Fetch a page's HTML in the worker, without the user's cookies. "timeout" when the connection made no progress for
+   * too long, null for an error that came at once (nothing was waited for, so another way may still be tried).
+   */
+  fetchPage(url: string): Promise<FetchedPage | "timeout" | null>;
   /** Open a tab without focusing it; returns its id. */
   createTab(url: string, active: boolean): Promise<number>;
   /** Current state of a tab, or null when it no longer exists. */
@@ -37,10 +49,63 @@ export interface BrowserPorts {
 
 export const CONTENT_SCRIPT_FILE = "apple/content.js";
 const KEEP_ALIVE_MS = 20_000;
+
+// How long a fetched page may take. A slow connection must not fail here where a window would still get through, so the
+// waits before giving up are those of a window: 20 s for the site to start answering (ClientTiming.tabLoadMs), and at
+// most 15 s more for the page itself (readyMs of the Apple reader). In between, a page that stops arriving is given up
+// after 10 s of silence, however far it got.
+const FETCH_ANSWER_MS = 20_000;
+const FETCH_SILENCE_MS = 10_000;
+const FETCH_TOTAL_MS = 35_000;
+/** An error later than this counts as a timeout: the user has waited, and a window would wait on the same connection. */
+const FETCH_EARLY_ERROR_MS = 5_000;
+/** Longest page kept, so a runaway answer cannot fill the worker's memory. */
+const MAX_PAGE_CHARS = 8_000_000;
 const GENIUS_MATCH = "https://genius.com/*";
+
+async function fetchPage(url: string): Promise<FetchedPage | "timeout" | null> {
+  const started = Date.now();
+  const stop = new AbortController();
+  const giveUp = (): void => {
+    stop.abort();
+  };
+  const total = setTimeout(giveUp, FETCH_TOTAL_MS);
+  let silence = setTimeout(giveUp, FETCH_ANSWER_MS);
+  const progress = (): void => {
+    clearTimeout(silence);
+    silence = setTimeout(giveUp, FETCH_SILENCE_MS);
+  };
+  try {
+    const response = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", signal: stop.signal });
+    const page = { status: response.status, url: response.url, html: "" };
+    if (response.status !== 200 || !response.body) {
+      void response.body?.cancel().catch(() => undefined);
+      return page;
+    }
+    progress();
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return { ...page, html: page.html + decoder.decode() };
+      progress();
+      page.html += decoder.decode(value, { stream: true });
+      if (page.html.length > MAX_PAGE_CHARS) {
+        giveUp();
+        return null;
+      }
+    }
+  } catch {
+    return stop.signal.aborted || Date.now() - started > FETCH_EARLY_ERROR_MS ? "timeout" : null;
+  } finally {
+    clearTimeout(total);
+    clearTimeout(silence);
+  }
+}
 
 export function chromePorts(): BrowserPorts {
   return {
+    fetchPage,
     async createTab(url, active) {
       if (!active) {
         // A background read gets a window of its own, minimized, so no tab appears in the user's tab strip. The

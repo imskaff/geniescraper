@@ -16,3 +16,10 @@ export function parseAppleMusicUrl(url: string): AppleMusicUrl | null {
   if (!storefront || (kind !== "album" && kind !== "song")) return null;
   return { kind, storefront };
 }
+
+const PAGE_ID = /^https:\/\/music\.apple\.com\/[a-z]{2}\/(?:album|song)\/(?:[^/?#]+\/)?(\d+)(?:[/?#]|$)/;
+
+/** The catalog id an Apple Music album or song address names ("" for anything else); the slug may be a number too. */
+export function applePageId(url: string): string {
+  return PAGE_ID.exec(url)?.[1] ?? "";
+}

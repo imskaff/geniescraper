@@ -47,6 +47,10 @@ The worker asks through `providerClient.ts`:
   Short waits inside a reader use `pause` (`apple/wait.ts`), which hops on a message channel, because timers in hidden tabs are throttled and stretch a 150 ms pause to a second or more.
 - **Hidden or visible tab:** detect on a tab the user already has open reads it in place (never navigated or closed, and only if it shows the same URL).
   Otherwise, and for every scrape, a minimized background window is opened and closed in `finally`.
+- **Apple pages are fetched first:** without a tab to read, the client fetches an Apple album or song page in the worker (`ports.fetchPage`, no cookies) and reads the JSON Apple's server puts in it (`apple/serverData.ts`).
+  The window is the fallback: an early network error, any status but 200, a redirect to another page, an unknown shape, or a page without credits, cover data or date.
+  A timeout is final, because a window would wait on the same connection again: 20 s for the first answer, 10 s of silence in the middle of the page, 35 s in all.
+  After a 403 or 429, or three pages in a row of an unknown shape, pages are read in windows only for 10 minutes (kept in memory).
   `provider.worksHidden` says whether a hidden tab can run the driver; a provider that needs a visible tab sets it to `false` and the client opens the tab active.
   Apple is `true`.
 - **Timeouts:** `ClientTiming` stays shared (`tabLoadMs`, `requestMs`, `pollMs`).
