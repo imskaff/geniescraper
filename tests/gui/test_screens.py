@@ -470,7 +470,7 @@ def walk() -> dict[str, Any]:
             seen["back_screen"] = window._screen
             seen["back_countdown"] = window._credits_in_countdown
 
-    walk_screens(on_screen)
+    walk_screens(on_screen, off_screen=True)
     return seen
 
 
