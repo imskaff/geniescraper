@@ -58,6 +58,11 @@ try {
     }
     throw new Error(`timed out waiting for ${expression}`);
   };
+  // The panel keeps each track under a key of its own (see src/shared/storage.ts); put them back in album order.
+  const storedTracks = () =>
+    panel.evaluate(
+      "chrome.storage.session.get(null).then((all) => (all.session?.tracks ?? []).map((index) => all[`session-${all.session.owner}-${index}`]))",
+    );
   const clickButton = (label) =>
     panel.evaluate(
       `[...document.querySelectorAll('button')].find((b) => b.textContent.startsWith(${JSON.stringify(label)})).click()`,
@@ -80,11 +85,11 @@ try {
       await sleep(200);
       const started = Date.now();
       await clickButton("Get credits for");
-      // Watch the stored session for how many reads are in flight, until the panel says it is finished.
+      // Watch the track list for how many reads are in flight, until the panel says it is finished.
       let peak = 0;
       for (;;) {
         const snapshot = await panel.evaluate(
-          `chrome.storage.session.get('session').then((r) => ({ loading: (r.session?.results ?? []).filter((t) => t.status === 'loading').length, status: document.querySelector('#status')?.textContent ?? '' }))`,
+          `({ loading: [...document.querySelectorAll('.track .state')].filter((s) => s.textContent === 'Reading').length, status: document.querySelector('#status')?.textContent ?? '' })`,
         );
         peak = Math.max(peak, snapshot.loading);
         if (/^Got credits for/.test(snapshot.status)) break;
@@ -93,9 +98,7 @@ try {
       }
       const seconds = (Date.now() - started) / 1000;
       const status = await panel.evaluate("document.querySelector('#status').textContent");
-      const results = await panel.evaluate(
-        "chrome.storage.session.get('session').then((r) => r.session.results.map((t) => ({ index: t.index, status: t.status, song: t.song })))",
-      );
+      const results = await storedTracks();
       const errors = results.filter((t) => t.status !== "done").length;
       const songs = JSON.stringify(results.map((t) => ({ ...t.song, youtubeUrl: undefined, youtubeIsMv: undefined })));
       reference ??= songs;
@@ -106,10 +109,7 @@ try {
       // With the YouTube permission granted (--grant-optional) the links arrive after the credits: wait until the
       // number of tracks with a link has stopped growing, and say how long that took.
       if (grant) {
-        const linkCount = () =>
-          panel.evaluate(
-            "chrome.storage.session.get('session').then((r) => r.session.results.filter((t) => t.song?.youtubeUrl).length)",
-          );
+        const linkCount = async () => (await storedTracks()).filter((t) => t.song?.youtubeUrl).length;
         let links = await linkCount();
         let steady = 0;
         const waitStart = Date.now();
