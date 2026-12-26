@@ -1,12 +1,12 @@
 // Renders the controller's state. The structure follows the accessibility basics rather than decoration:
 // real headings, labelled controls, a status and an alert region that are never rebuilt (so announcements
 // fire), focus moved to the new screen's heading, and focus kept where it was across a re-render.
-import { el } from "./dom";
+import { el, syncChildren } from "./dom";
 import { renderSetup } from "./setup";
 import type { PanelController, PanelState } from "./controller";
 import type { ViewContext } from "./viewContext";
 import { linkScreen, tracksScreen } from "./link";
-import { reviewScreen } from "./review";
+import { emptyTrackList, reviewScreen } from "./review";
 import { doneScreen, pasteScreen } from "./paste";
 import { settings, youtubeSettings } from "./settings";
 import { geniusMessage } from "./geniusText";
@@ -25,6 +25,8 @@ export class PanelView implements ViewContext {
   codeDraft = "";
   /** What the user typed into the YouTube link box, and for which track; a draft is not carried to another track. */
   linkDraft: { index: number; text: string } | null = null;
+
+  readonly trackList = emptyTrackList();
 
   keyBusy(): boolean {
     return this.panel.state.youtubeKey.busy;
@@ -182,8 +184,9 @@ export class PanelView implements ViewContext {
     // Starting over with a new link forgets the old one; opening and closing settings does not.
     if (key === "link" && (this.screenKey === "tracks" || this.screenKey === "review")) this.draft = null;
     main.setAttribute("aria-busy", String(state.busy !== null));
-    main.replaceChildren(
-      ...(state.setup.open
+    syncChildren(
+      main,
+      state.setup.open
         ? renderSetup(state, this.panel, {
             button: (text, variant, key, onClick, disabled, wide) =>
               this.button(text, variant, key, onClick, disabled, wide),
@@ -198,7 +201,7 @@ export class PanelView implements ViewContext {
             ? doneScreen(this, state)
             : state.paste.active
               ? pasteScreen(this, state)
-              : this.screen(state)),
+              : this.screen(state),
     );
 
     if (key !== this.screenKey) {
