@@ -5,6 +5,8 @@
 //   - `aria-activedescendant` names the focused option and starts on the first;
 //   - ArrowDown/ArrowUp move it; Enter chooses it, clears the input and shows a chip;
 //   - a role row takes one value, after which its input is read-only;
+//   - a field that loses the focus with text in it makes that text a new entry, as Genius's own component does, whether
+//     or not the name is among the suggestions; a role field drops the focus by itself once a role is chosen;
 //   - "Add additional credits" appends a row with the next `custom_performances-N-*` ids and focuses its role.
 // It also records everything that must never happen: Enter outside an open menu, form submits, Save or Cancel.
 import { readFileSync } from "node:fs";
@@ -101,6 +103,8 @@ export interface FakeGenius {
   form: HTMLFormElement;
   /** What was chosen, in order, as `field: value`. */
   chosen: string[];
+  /** New entries made instead of choosing an existing one, as `field: value`; their chips look like any other. */
+  created: string[];
   /** Every Enter that reached a combobox, with whether its menu was open. */
   enters: { open: boolean; field: string }[];
   /** Enter presses on inputs that are not comboboxes. */
@@ -147,6 +151,7 @@ export function loadFakeGenius(options: FakeOptions = {}): FakeGenius {
     doc,
     form,
     chosen: [],
+    created: [],
     enters: [],
     strayEnters: [],
     submits: 0,
@@ -206,6 +211,9 @@ export function loadFakeGenius(options: FakeOptions = {}): FakeGenius {
       "aria-selected": "false",
     });
     create.textContent = `Create "${typed}"`;
+    create.addEventListener("click", () => {
+      makeNew(input);
+    });
     listbox.append(create);
     boxOf(input).querySelector(".css-b62m3t-container")?.append(listbox);
     input.setAttribute("aria-controls", listbox.id);
@@ -227,7 +235,22 @@ export function loadFakeGenius(options: FakeOptions = {}): FakeGenius {
     if (isRoleBox(box)) input.setAttribute("aria-readonly", "true");
   }
 
+  function makeNew(input: HTMLInputElement): void {
+    const text = input.value.trim();
+    addChip(input, text);
+    fake.created.push(`${fieldName(input)}: ${text}`);
+    closeMenu(input);
+  }
+
   function wire(input: HTMLInputElement): void {
+    let picked = false;
+    input.addEventListener("focusout", () => {
+      input.dataset["focused"] = "false";
+      if (isRoleBox(boxOf(input)) && picked) return;
+      if (input.value.trim()) makeNew(input);
+      closeMenu(input);
+    });
+    input.addEventListener("focusin", () => (input.dataset["focused"] = "true"));
     input.addEventListener("input", () => {
       const box = boxOf(input);
       if (isRoleBox(box) && input.getAttribute("aria-readonly") === "true") return;
@@ -264,6 +287,9 @@ export function loadFakeGenius(options: FakeOptions = {}): FakeGenius {
         const active = doc.getElementById(input.getAttribute("aria-activedescendant") ?? "");
         const text = active?.textContent.trim() ?? "";
         if (!active || text.startsWith('Create "')) return; // the fake only models choosing an existing entry
+        picked = true;
+        // The text is still in the field when a role field drops the focus.
+        if (isRoleBox(boxOf(input))) input.blur();
         addChip(input, text);
         fake.chosen.push(`${fieldName(input)}: ${text}`);
         closeMenu(input);

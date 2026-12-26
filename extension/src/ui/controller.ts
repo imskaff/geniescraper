@@ -10,7 +10,7 @@ import type { PasteCommand } from "../shared/messages";
 import { IDLE_PASTE, type PasteState } from "../core/paste";
 import { EMPTY_SESSION, type Session, type TrackResult } from "../shared/session";
 import { browserWords, normaliseSettings, queueOptions, type PasteMode, type Settings } from "../shared/settings";
-import { loadPaste, loadSession, loadSettings, saveSession, saveSettings } from "../shared/storage";
+import { loadPaste, loadSettings, saveSettings, SessionSaver } from "../shared/storage";
 import type { OptionalHost } from "../lookups/http";
 import { loadYoutubeKey } from "../shared/secrets";
 import {
@@ -72,6 +72,7 @@ export class PanelController {
     hosts: Record<OptionalHost, boolean> = { ...NO_HOSTS },
     keySaved = false,
     missingHosts: string[] = [],
+    private readonly saver = new SessionSaver(env.stores.session),
   ) {
     this.host = this.makeHost(env);
     this.key = new YoutubeKey(this.host, () => this.refreshHosts());
@@ -133,9 +134,10 @@ export class PanelController {
 
   /** Load settings, the stored session and the active tab, and build the controller from them. */
   static async create(env: Env): Promise<PanelController> {
+    const saver = new SessionSaver(env.stores.session);
     const [settings, session, paste, tab, hosts, key, open, missing] = await Promise.all([
       loadSettings(env.stores),
-      loadSession(env.stores),
+      saver.load(),
       loadPaste(env.stores),
       env.activeTab().catch(() => null),
       env.hosts.granted().catch(() => ({ ...NO_HOSTS })),
@@ -154,6 +156,7 @@ export class PanelController {
       hosts,
       key !== "",
       missing,
+      saver,
     );
     // A permission taken back in chrome://extensions, or granted elsewhere, changes the Settings box at once.
     env.hosts.subscribe(() => void controller.refreshHosts());
@@ -188,11 +191,7 @@ export class PanelController {
   private async updateSession(patch: Partial<Session>): Promise<void> {
     const session = { ...this.current.session, ...patch };
     this.update({ session });
-    try {
-      await saveSession(this.env.stores, session);
-    } catch {
-      // A full or unavailable store must not break the panel; the session simply is not kept.
-    }
+    await this.saver.save(session);
   }
 
   /** Read the permissions again from Chrome, the only place that knows them. */
@@ -429,9 +428,9 @@ export class PanelController {
       for (;;) {
         const next = this.current.session.results.find((result) => result.status === "pending");
         if (!next || myRun !== this.run) return;
-        const claimed = this.setResult(next.index, { status: "loading", error: "" });
+        // Shown, not stored: a stored "loading" track is read back as "pending", which is what the store already says.
+        this.update({ session: this.withResult(next.index, { status: "loading", error: "" }) });
         const answer = await this.env.api.scrapeTrack(next.url, next.title);
-        await claimed;
         if (myRun !== this.run) return; // stopped or replaced while waiting: drop the late answer
         const album = this.current.session.album;
         if (answer.ok && album) {
@@ -458,9 +457,13 @@ export class PanelController {
     this.update({ busy: null, status: this.youtube.keyNote ? `${status} ${this.youtube.keyNote}` : status });
   }
 
+  private withResult(index: number, patch: Partial<TrackResult>): Session {
+    const { session } = this.current;
+    return { ...session, results: session.results.map((r) => (r.index === index ? { ...r, ...patch } : r)) };
+  }
+
   private async setResult(index: number, patch: Partial<TrackResult>): Promise<void> {
-    const results = this.current.session.results.map((r) => (r.index === index ? { ...r, ...patch } : r));
-    await this.updateSession({ results });
+    await this.updateSession({ results: this.withResult(index, patch).results });
   }
 
   /** Stop reading further tracks; whatever was read stays. */

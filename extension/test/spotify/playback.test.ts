@@ -67,6 +67,8 @@ describe("the credits entry is the only thing ever clicked", () => {
 
 describe("the playback guard", () => {
   it("makes play() fail, pauses a media element that starts anyway, and refuses a key system", async () => {
+    const allowed = { requestMediaKeySystemAccess: () => Promise.resolve({}) };
+    Object.assign(navigator, allowed); // the test page has no key systems of its own
     blockPlayback(window);
     const video = document.createElement("video");
     await expect(video.play()).rejects.toMatchObject({ name: "NotAllowedError" });
@@ -76,11 +78,9 @@ describe("the playback guard", () => {
     video.dispatchEvent(new Event("play"));
     expect(paused).toEqual(["pause"]);
     expect(video.muted).toBe(true);
-    if (typeof navigator.requestMediaKeySystemAccess === "function") {
-      await expect(navigator.requestMediaKeySystemAccess("com.widevine.alpha", [])).rejects.toMatchObject({
-        name: "NotSupportedError",
-      });
-    }
+    await expect(navigator.requestMediaKeySystemAccess("com.widevine.alpha", [])).rejects.toMatchObject({
+      name: "NotSupportedError",
+    });
   });
 
   it("acts only on the addresses the worker opens", () => {

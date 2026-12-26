@@ -634,15 +634,6 @@ async def _extract_row_titles(page: Page) -> list[str]:
     return best
 
 
-async def _extract_track_title(page: Page, track_index: int) -> str:
-    """Title of the 1-based track_index row in an album tracklist ('' if there is no such row).
-
-    The page <title> names the album, so album tracks must take their title from the tracklist row.
-    """
-    titles = await _extract_row_titles(page)
-    return titles[track_index - 1] if len(titles) >= track_index else ""
-
-
 def _pick_row_title(row_titles: tuple[str, ...], track_index: int) -> str:
     return row_titles[track_index - 1] if 1 <= track_index <= len(row_titles) else ""
 

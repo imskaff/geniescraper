@@ -31,3 +31,17 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   }
   return node;
 }
+
+/**
+ * Make `nodes` the children of `parent`, leaving those already there attached where they are. Unlike replaceChildren,
+ * a long list that did not change keeps its layout, its scroll position and the focus inside it.
+ */
+export function syncChildren(parent: Element, nodes: readonly Node[]): void {
+  const wanted = new Set(nodes);
+  for (const child of [...parent.childNodes]) if (!wanted.has(child)) child.remove();
+  let at = parent.firstChild;
+  for (const node of nodes) {
+    if (node === at) at = at.nextSibling;
+    else parent.insertBefore(node, at);
+  }
+}

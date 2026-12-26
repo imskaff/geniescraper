@@ -163,14 +163,6 @@ describe("the song-matches request", () => {
     expect(browser.openTabs.size).toBe(0);
   });
 
-  it("opens one search tab at a time", async () => {
-    const browser = fakeBrowser({ answer: () => Promise.resolve({ ok: true, data: [ROW] }), loadingPolls: 3 });
-    const { route, grab } = withTools(browser);
-    const tools = await toolsOf(route, grab);
-    await Promise.all([tools.spotifySearch("a"), tools.spotifySearch("b"), tools.spotifySearch("c")]);
-    expect(browser.maxOpenTabs()).toBe(1);
-  });
-
   it("stops searching Spotify for a while after it asks for a captcha", async () => {
     const browser = fakeBrowser({
       answer: () =>

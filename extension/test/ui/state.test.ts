@@ -7,7 +7,7 @@ import {
   normaliseSettings,
   queueOptions,
 } from "../../src/shared/settings";
-import { loadSession, loadSettings } from "../../src/shared/storage";
+import { loadSettings, SessionSaver } from "../../src/shared/storage";
 import { ALBUM, fakeEnv, memoryStore } from "./fakes";
 
 describe("normaliseSettings", () => {
@@ -45,9 +45,9 @@ describe("normaliseSettings", () => {
   });
 
   it("falls back to the defaults when storage throws", async () => {
-    const throwing = { get: () => Promise.reject(new Error("gone")), set: () => Promise.resolve() };
+    const throwing = { ...memoryStore(), get: () => Promise.reject(new Error("gone")) };
     expect(await loadSettings({ settings: throwing, session: memoryStore() })).toEqual(DEFAULT_SETTINGS);
-    expect(await loadSession({ settings: memoryStore(), session: throwing })).toEqual(EMPTY_SESSION);
+    expect(await new SessionSaver(throwing).load()).toEqual(EMPTY_SESSION);
   });
 });
 
@@ -164,7 +164,7 @@ describe("normaliseSession", () => {
     const env = fakeEnv();
     const session = { screen: "tracks", album: ALBUM, selected: [0], results: [], current: 0 } as const;
     await env.sessionStore.set("session", session);
-    expect(await loadSession({ settings: env.settingsStore, session: env.sessionStore })).toEqual(session);
+    expect(await new SessionSaver(env.sessionStore).load()).toEqual(session);
   });
 });
 

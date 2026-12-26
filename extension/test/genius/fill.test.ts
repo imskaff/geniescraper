@@ -108,7 +108,7 @@ describe("combobox fields (Writer, Producer)", () => {
     const { fake, run } = setup();
     await run(["written_by", "Billie Eilish"]);
     const again = await run(["written_by", "Billie Eilish"]);
-    expect(again).toEqual({ status: "filled", message: "Billie Eilish was already there." });
+    expect(again).toEqual({ status: "filled", message: "Billie Eilish was already there.", already: true });
     expect(fake.chosen).toEqual(["Writer: Billie Eilish"]);
   });
 
@@ -147,6 +147,36 @@ describe("additional credits behind an Expand button", () => {
     expect(rowChips(fake.form)[0]).toEqual({ role: ["Mixing Engineer"], artists: [] });
     expect(await run(["artist", "FINNEAS"])).toMatchObject({ status: "filled" });
     expect(rowChips(fake.form)).toEqual([{ role: ["Mixing Engineer"], artists: ["FINNEAS"] }]);
+    expectSafe(fake);
+  });
+
+  it("does not count a value as already there when the step had to open the section to find it", async () => {
+    const { fake, run } = setup({ collapsedRoles: true });
+    await run(["role", "Mixing Engineer"]);
+    await run(["artist", "FINNEAS"]);
+    // The song is opened again later: its credits are behind the Expand button once more.
+    let block: Element | null = addCreditsButton(fake.form);
+    while (block && !block.querySelector('[id$="-label"]')) block = block.parentElement;
+    const collapse = (): void => {
+      const expander = fake.doc.createElement("button");
+      expander.type = "button";
+      expander.setAttribute("data-testid", "custom-performances-expander");
+      expander.textContent = "Expand";
+      expander.addEventListener("click", () => {
+        if (block) expander.replaceWith(block);
+      });
+      block?.replaceWith(expander);
+    };
+    for (const item of [
+      ["role", "Mixing Engineer"],
+      ["artist", "FINNEAS"],
+    ] as QueueItem[]) {
+      collapse();
+      expect(rowChips(fake.form)).toEqual([]);
+      const there = { status: "filled", message: `${item[1]} was already there.` };
+      expect(await run(item)).toEqual(there);
+      expect(await run(item)).toEqual({ ...there, already: true });
+    }
     expectSafe(fake);
   });
 
@@ -296,6 +326,20 @@ describe("plain inputs", () => {
     expect(fake.plainKeys).toEqual([]);
     expectSafe(fake);
   });
+
+  it("writes a value again that is already there, as before, but says it was there", async () => {
+    const { fake, run } = setup();
+    const item: QueueItem = ["youtube_url", "https://www.youtube.com/watch?v=abc123"];
+    expect(await run(item)).toEqual({ status: "filled", message: "Set the YouTube URL." });
+    expect(await run(item)).toEqual({ status: "filled", message: "Set the YouTube URL.", already: true });
+    expect(fake.plainEvents).toEqual(Array(2).fill(["youtube_url:input", "youtube_url:change"]).flat());
+    // Another value in the field is replaced, which is a change like any other.
+    expect(await run(["youtube_url", "https://www.youtube.com/watch?v=other"])).toEqual({
+      status: "filled",
+      message: "Set the YouTube URL.",
+    });
+    expectSafe(fake);
+  });
 });
 
 describe("without the form", () => {
@@ -381,7 +425,7 @@ describe("roles the form already has", () => {
   it("does not add a second row for a role that is already there", async () => {
     const { fake, run } = await formWithRoles();
     const outcome = await run(["role", "Mixing Engineer"]);
-    expect(outcome).toEqual({ status: "filled", message: "Mixing Engineer was already there." });
+    expect(outcome).toEqual({ status: "filled", message: "Mixing Engineer was already there.", already: true });
     expect(rowChips(fake.form)).toHaveLength(2);
     expectSafe(fake);
   });

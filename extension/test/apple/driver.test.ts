@@ -7,7 +7,7 @@ import { waitFor } from "../../src/apple/wait";
 import { CASES, creditMap, loadFixture, loadGolden } from "./fixtures";
 
 // Saved pages are already rendered, so every wait can be tiny.
-const FAST: Timing = { readyMs: 300, creditsMs: 300, settleMs: 5, pollMs: 10 };
+const FAST: Timing = { readyMs: 300, creditsMs: 300, drawMs: 300, settleMs: 5, pollMs: 10 };
 
 const ALBUMS = CASES.filter((c) => c.url.includes("/album/"));
 const SONG_PAGE = /^https:\/\/music\.apple\.com\/[a-z]{2}\/song\/[^/]+\/\d+$/;

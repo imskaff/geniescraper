@@ -15,7 +15,7 @@ import {
   type PasteStatus,
 } from "../shared/messages";
 import type { ComboboxTiming } from "./combobox";
-import { clearTyped, fillStep, isStepDone, stepSnapshot } from "./fill";
+import { clearTyped, fillStep, isStepDone, stepSnapshot, type StepOutcome } from "./fill";
 import { findForm } from "./selectors";
 
 export interface PageEnv {
@@ -62,6 +62,9 @@ const FORM_POLL_FACTOR = 10;
 const MODIFIER_KEYS: ReadonlySet<string> = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "AltGraph"]);
 
 type FillReply = Extract<BeginReply, { action: "fill" }>;
+
+/** What the worker is told of a step: whether it was already on the form matters to the page's own pacing only. */
+const reported = ({ status, message }: StepOutcome): Outcome => ({ status, message });
 
 export class GeniusPage {
   private active = false;
@@ -176,7 +179,9 @@ export class GeniusPage {
       if (!isResult(answer) || !answer.ok || !isBeginReply(answer.data) || answer.data.action !== "fill") return;
       const outcome = await this.fill(answer.data, false);
       // Always report, even a failure: the worker is holding this step as in progress until it hears back.
-      await this.env.send({ type: "paste-report", position: answer.data.position, outcome }).catch(() => undefined);
+      await this.env
+        .send({ type: "paste-report", position: answer.data.position, outcome: reported(outcome) })
+        .catch(() => undefined);
     } finally {
       this.busy = false;
     }
@@ -194,7 +199,7 @@ export class GeniusPage {
 
   // ── automatic pasting ───────────────────────────────────────────────
 
-  private async fill(reply: FillReply, auto: boolean): Promise<Outcome> {
+  private async fill(reply: FillReply, auto: boolean): Promise<StepOutcome> {
     const { item, settleMs, autoConfirm, role } = reply;
     if (!KINDS.has(item[0])) return GAVE_UP;
     try {
@@ -237,12 +242,18 @@ export class GeniusPage {
         const outcome = await this.fill(reply, true);
         // Always report, even a failure: the worker holds the step as in progress until it hears back.
         const state = this.stateOf(
-          await this.env.send({ type: "paste-report", position: reply.position, outcome }).catch(() => null),
+          await this.env
+            .send({ type: "paste-report", position: reply.position, outcome: reported(outcome) })
+            .catch(() => null),
         );
         if (!state) return;
         this.auto = state.auto;
         if (state.auto !== "running") return;
         if (state.awaiting && !(await this.waitForChoice(reply.item, reply.position, reply.role))) return;
+        // A value the form already had changed nothing, so there is nothing to pace. Only once the worker has moved
+        // on, though: a step that comes round again keeps the pause, so the loop can never spin on it.
+        const already = outcome.status === "filled" && outcome.already === true;
+        if (already && state.position > reply.position) continue;
         await sleep(reply.paceMs ?? DEFAULT_PACE_MS);
       } else if (reply.action === "await") {
         idleAsks = 0;

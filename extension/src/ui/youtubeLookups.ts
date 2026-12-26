@@ -121,6 +121,8 @@ export class YoutubeLookups {
   }
 
   private note(index: number, text: string): void {
+    // Saying the same thing again would redraw the whole screen for nothing.
+    if ((this.host.state.youtubeNotes[index] ?? "") === text) return;
     const others = Object.entries(this.host.state.youtubeNotes).filter(([key]) => Number(key) !== index);
     const notes: Record<number, string> = Object.fromEntries(others);
     if (text) notes[index] = text;

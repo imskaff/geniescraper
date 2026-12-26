@@ -62,7 +62,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Audit dependencies
-        run: npm audit --audit-level=high
+        run: node scripts/audit.mjs
       - name: Format
         run: npm run format:check
       - name: Lint
