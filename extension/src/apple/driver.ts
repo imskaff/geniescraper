@@ -40,7 +40,7 @@ export interface Timing {
   pollMs: number;
 }
 
-export const REAL_TIMING: Timing = { readyMs: 15_000, creditsMs: 10_000, drawMs: 10_000, settleMs: 150, pollMs: 100 };
+export const REAL_TIMING: Timing = { readyMs: 15_000, creditsMs: 10_000, drawMs: 20_000, settleMs: 150, pollMs: 100 };
 
 const SETTLE_CHECKS = 10;
 
