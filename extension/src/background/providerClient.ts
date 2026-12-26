@@ -1,9 +1,13 @@
 // The worker's side of reading a music site: open a hidden tab on a validated URL, inject the provider's content
 // script, ask it one question, and always close the tab again. Failures come back as data, never as exceptions.
+// An Apple Music album or song page is first fetched and read from its own data, which needs no tab; the hidden tab is
+// the fallback for every page that cannot be read that way.
 import { recogniseUrl, unsupportedLinkMessage } from "../providers/registry";
 import { SPOTIFY_PROVIDER } from "../providers/spotify";
 import { spotifySearchUrl } from "../spotify/url";
 import { appleSearchUrl } from "../apple/search";
+import { parseAlbumPage, parseSongPage, type ServerRead } from "../apple/serverData";
+import { applePageId, parseAppleMusicUrl } from "../apple/url";
 import { APPLE_PROVIDER } from "../providers/apple";
 import type { CreditsProvider } from "../providers/types";
 import {
@@ -127,7 +131,7 @@ async function inBackgroundTab<T>(
     tabId = await ports.createTab(url, !provider.worksHidden);
     const loaded = await waitForLoad(ports, tabId, url, timing);
     if (loaded === "gone") return fail("tab-failed", "The tab was closed before the page loaded.");
-    if (loaded === "timeout") return fail("timeout", "The page did not finish loading. Check your connection.");
+    if (loaded === "timeout") return fail("timeout", LOAD_TIMEOUT_MESSAGE);
     await ports.injectContentScript(tabId, provider.contentScript);
     return await work(tabId);
   } catch (error) {
@@ -135,6 +139,58 @@ async function inBackgroundTab<T>(
   } finally {
     if (tabId !== undefined) await ports.removeTab(tabId).catch(() => undefined);
   }
+}
+
+const LOAD_TIMEOUT_MESSAGE = "The page did not finish loading. Check your connection.";
+
+/** How long Apple pages are read in windows only, once fetching them was refused or stopped making sense. */
+const FETCH_PAUSE_MS = 10 * 60_000;
+/** This many pages in a row that could not be understood mean that Apple changed them, not that one page is odd. */
+const MAX_UNKNOWN_PAGES = 3;
+
+/** Per browser, in memory only: a worker that was stopped and started again simply tries once more. */
+const fetchStates = new WeakMap<BrowserPorts, { pausedUntil: number; unknownPages: number }>();
+
+/** Whether a redirect, if there was one, still ended on the page that was asked for. */
+function samePage(asked: string, final: string): boolean {
+  const from = parseAppleMusicUrl(asked);
+  const to = parseAppleMusicUrl(final);
+  return (
+    !!from && from.kind === to?.kind && from.storefront === to.storefront && applePageId(asked) === applePageId(final)
+  );
+}
+
+/**
+ * An Apple Music page read by fetching it, or null when the hidden tab has to read it. A timeout is final: a tab would
+ * wait on the same dead connection all over again.
+ */
+async function fromFetchedPage<T>(
+  ports: BrowserPorts,
+  provider: CreditsProvider,
+  url: string,
+  parse: (html: string) => ServerRead<T>,
+): Promise<Result<T> | null> {
+  if (provider.id !== APPLE_PROVIDER.id) return null;
+  const state = fetchStates.get(ports) ?? { pausedUntil: 0, unknownPages: 0 };
+  fetchStates.set(ports, state);
+  if (Date.now() < state.pausedUntil) return null;
+
+  const pause = (): void => {
+    state.pausedUntil = Date.now() + FETCH_PAUSE_MS;
+    state.unknownPages = 0;
+  };
+  const page = await ports.fetchPage(provider.openUrl(url));
+  if (page === "timeout") return fail("timeout", LOAD_TIMEOUT_MESSAGE);
+  if (page?.status === 403 || page?.status === 429) pause();
+  if (page?.status !== 200 || !samePage(url, page.url)) return null;
+
+  const read = parse(page.html);
+  if ("data" in read) {
+    state.unknownPages = 0;
+    return { ok: true, data: read.data };
+  }
+  if (read.miss === "unknown" && ++state.unknownPages >= MAX_UNKNOWN_PAGES) pause();
+  return null;
 }
 
 /** Album or song summary. With `tabId` it reads the user's own open tab instead of opening one. */
@@ -151,6 +207,8 @@ export async function detectAlbum(
   const message = request(provider, "detect", url, "");
 
   if (tabId === undefined) {
+    const fetched = await fromFetchedPage(ports, provider, url, (html) => parseAlbumPage(html, url));
+    if (fetched) return fetched;
     return inBackgroundTab(ports, provider.openUrl(url), timing, provider, (id) =>
       ask(ports, id, message, timing, provider, isAlbumInfo),
     );
@@ -166,7 +224,7 @@ export async function detectAlbum(
   }
 }
 
-/** Credits of one track, read from its own song page in a background tab. */
+/** Credits of one track, read from its own song page. */
 export async function scrapeTrack(
   ports: BrowserPorts,
   url: string,
@@ -179,6 +237,8 @@ export async function scrapeTrack(
   if (recognised.url.kind !== "song") return fail("invalid-url", provider.messages.notSong);
   const timing = withOverrides(baseTiming, provider);
   const message = request(provider, "scrape", url, trackTitle);
+  const fetched = await fromFetchedPage(ports, provider, url, (html) => parseSongPage(html, url, trackTitle));
+  if (fetched) return fetched;
   return inBackgroundTab(ports, provider.openUrl(url), timing, provider, (id) =>
     ask(ports, id, message, timing, provider, isPageScrape),
   );
