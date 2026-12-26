@@ -13,6 +13,11 @@ function html(markup: string): Document {
   return new DOMParser().parseFromString(markup, "text/html");
 }
 
+/** Put the elements of `markup` in the place of `old`, as Apple's scripts do. */
+function swap(old: Element | null, markup: string): void {
+  old?.replaceWith(...html(markup).body.childNodes);
+}
+
 /** The song page exactly as Apple's server sends it, before any script has run: 4 undrawn lists, no credit card. */
 function serverSongPage(): Document {
   const file = join(import.meta.dirname, "..", "..", "..", "tests", "fixtures", "harlow-trade-places.song.html");
@@ -39,12 +44,11 @@ function albumPage(discs: string[][], footer: string): { doc: Document; draw: (d
   const doc = html(
     `<title>Box Set</title>${lists.join("")}${section(`<p data-testid="tracklist-footer-description">${footer}</p>`)}`,
   );
-  const frames = [...doc.querySelectorAll('[data-testid="section-content"]')];
+  const undrawn = [...doc.querySelectorAll(".placeholder-table")];
   return {
     doc,
     draw: (disc) => {
-      const frame = frames[disc];
-      if (frame) frame.innerHTML = (discs[disc] ?? []).map((title) => row(title)).join("");
+      swap(undrawn[disc] ?? null, (discs[disc] ?? []).map((title) => row(title)).join(""));
     },
   };
 }
@@ -119,7 +123,7 @@ describe("a song page whose credits are not drawn yet", () => {
     const doc = serverSongPage();
     later(400, () => {
       doc.querySelectorAll(".placeholder-table").forEach((table, i) => {
-        table.outerHTML = card(`Artist ${String(i)}`, "Songwriter");
+        swap(table, card(`Artist ${String(i)}`, "Songwriter"));
       });
     });
     const result = await scrapeTrack(doc, SONG, { ...FAST, drawMs: 5_000 });
@@ -129,8 +133,7 @@ describe("a song page whose credits are not drawn yet", () => {
   it("waits for the sections that follow the first one", async () => {
     const doc = html(HEADER + section(card("A", "Songwriter")) + section(placeholders(1)) + SPACER);
     later(100, () => {
-      const table = doc.querySelector(".placeholder-table");
-      if (table) table.outerHTML = card("B", "Producer");
+      swap(doc.querySelector(".placeholder-table"), card("B", "Producer"));
     });
     const result = await scrapeTrack(doc, SONG, FAST);
     expect(result.credits.map((credit) => credit.artists[0])).toEqual(["A", "B"]);
@@ -145,7 +148,7 @@ describe("a song page whose credits are not drawn yet", () => {
     const doc = html(HEADER);
     const arrived = stillLoading(doc);
     later(60, () => {
-      doc.body.insertAdjacentHTML("beforeend", section(card("A", "Songwriter")) + SPACER);
+      doc.body.append(...html(section(card("A", "Songwriter")) + SPACER).body.childNodes);
       arrived();
     });
     expect((await scrapeTrack(doc, SONG, FAST)).credits).toHaveLength(1);
@@ -179,8 +182,7 @@ describe("a song that really has no credits", () => {
   it("is answered once its lyrics, the only list, are drawn", async () => {
     const doc = html(HEADER + section(placeholders(1)) + SPACER);
     later(50, () => {
-      const table = doc.querySelector(".placeholder-table");
-      if (table) table.outerHTML = "<p>La la la</p>";
+      swap(doc.querySelector(".placeholder-table"), "<p>La la la</p>");
     });
     expect((await scrapeTrack(doc, SONG, LONG)).credits).toEqual([]);
   });
