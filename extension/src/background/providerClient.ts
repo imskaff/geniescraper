@@ -28,7 +28,7 @@ import { sleep } from "../apple/wait";
 export interface ClientTiming {
   /** Longest wait for a tab to finish loading. */
   tabLoadMs: number;
-  /** Longest wait for the content script's answer; above its own waits (15 s ready + 10 s credits). */
+  /** Longest wait for the content script's answer. A page that uses up all its own waits is cut off here: a timeout too. */
   requestMs: number;
   pollMs: number;
 }
