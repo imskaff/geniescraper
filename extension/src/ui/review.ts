@@ -3,9 +3,9 @@ import { creditsForDisplay, labelInfo, releaseDateText, type SongCredits, type V
 import { shownTrack, type TrackResult } from "../shared/session";
 import { trackHealth, type Health, type HealthLevel } from "../core/trackHealth";
 import { youtubeSearchUrl } from "../core/youtubeLink";
-import { el } from "./dom";
+import { el, syncChildren } from "./dom";
 import { MESSAGES, type PanelState } from "./controller";
-import { type ViewContext } from "./viewContext";
+import { type TrackList, type ViewContext } from "./viewContext";
 import { FIELD_LABELS } from "./fieldLabels";
 import { geniusButton, geniusNotice } from "./geniusView";
 
@@ -71,25 +71,38 @@ export function startableIndex(v: ViewContext, state: PanelState): number | null
   return shown.song && v.panel.queueFor(shown.index).length > 0 ? shown.index : null;
 }
 
+export function emptyTrackList(): TrackList {
+  const list = el("ul", { class: "tracks" });
+  return { nav: el("nav", { attrs: { "aria-label": "Tracks" } }, list), list, rows: new Map() };
+}
+
+/** The list of tracks. A row that shows the same as before stays as it is, so one track's news redraws one row. */
+function trackNav(v: ViewContext, state: PanelState, shown: TrackResult | null): HTMLElement {
+  const { nav, list, rows } = v.trackList;
+  const items = state.session.results.map((result) => {
+    const open = result.index === shown?.index;
+    const health = healthOf(v, state, result);
+    // Everything trackButton puts on the page.
+    const says = JSON.stringify([result.title, health.level, health.label, open]);
+    const known = rows.get(result.index);
+    if (known?.says === says) return known.row;
+    const row = el("li", {}, trackButton(v, result, health, open));
+    rows.set(result.index, { says, row });
+    return row;
+  });
+  syncChildren(list, items);
+  return nav;
+}
+
 export function reviewScreen(v: ViewContext, state: PanelState): Node[] {
   const { session } = state;
   const shown = shownTrack(session);
   const busy = state.busy === "scrape";
 
-  const nav = el(
-    "nav",
-    { attrs: { "aria-label": "Tracks" } },
-    el(
-      "ul",
-      { class: "tracks" },
-      ...session.results.map((result) => el("li", {}, trackButton(v, state, result, result.index === shown?.index))),
-    ),
-  );
-
   return [
     v.heading("Credits"),
     // One track needs no list to choose from.
-    session.results.length > 1 ? nav : null,
+    session.results.length > 1 ? trackNav(v, state, shown) : null,
     shown
       ? trackDetail(v, state, shown)
       : el("p", { class: "help", text: "Choose a track to see its credits, or fix its YouTube link." }),
@@ -138,8 +151,7 @@ export function healthOf(v: ViewContext, state: PanelState, result: TrackResult)
 }
 
 /** A track in the list: a mark and words for how its read went, so the state never rests on colour alone. */
-export function trackButton(v: ViewContext, state: PanelState, result: TrackResult, open: boolean): HTMLElement {
-  const health = healthOf(v, state, result);
+export function trackButton(v: ViewContext, result: TrackResult, health: Health, open: boolean): HTMLElement {
   const name = `${String(result.index + 1)}. ${result.title}`;
   return el(
     "button",

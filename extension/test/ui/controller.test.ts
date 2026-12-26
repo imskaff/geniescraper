@@ -442,11 +442,12 @@ describe("persistence", () => {
   it("carries on with a track that was mid-read when the panel closed", async () => {
     const first = await open();
     await first.panel.detect(ALBUM_URL);
-    const stored = first.env.sessionStore.data.get("session") as { results: unknown[]; screen: string };
-    stored.screen = "review";
-    stored.results = [{ index: 0, title: "One", url: ALBUM.trackUrls[0], status: "loading", song: null, error: "" }];
+    const { data } = first.env.sessionStore;
+    data.set("session", { ...(data.get("session") as object), owner: "x", screen: "review", tracks: [0] });
+    const url = ALBUM.trackUrls[0];
+    data.set("session-x-0", { index: 0, title: "One", url, status: "loading", song: null, error: "" });
 
-    const env = fakeEnv({ session: stored });
+    const env = { ...fakeEnv(), stores: first.env.stores };
     const panel = await PanelController.create(env);
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(env.api.calls).toEqual([`scrape:${ALBUM.trackUrls[0] ?? ""}`]);

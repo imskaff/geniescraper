@@ -2,7 +2,16 @@
 // the few helpers every screen shares. Keeping it an interface lets the screens live in their own files.
 import type { PanelController } from "./controller";
 
+/** The review screen's track list, kept between renders: only a row that says something new is built again. */
+export interface TrackList {
+  readonly nav: HTMLElement;
+  readonly list: HTMLElement;
+  /** Each track's row, with everything it shows (see trackNav). */
+  readonly rows: Map<number, { says: string; row: HTMLElement }>;
+}
+
 export interface ViewContext {
+  readonly trackList: TrackList;
   readonly root: HTMLElement;
   readonly panel: PanelController;
   /** What the user typed into the link box. */
