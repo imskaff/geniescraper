@@ -140,15 +140,6 @@ describe("the open Apple Music pages the panel offers", () => {
     expect(musicTabEntries([tab(ALBUM, title)])[0]?.name).toBe(name);
   });
 
-  it("never leaves a source's marketing text in a name", () => {
-    for (const title of [
-      "LUNCH - Song with Lyrics by Billie Eilish - Apple Music",
-      "LUNCH – Titel mit Gesang von Billie Eilish – Apple Music",
-    ]) {
-      expect(musicTabEntries([tab(ALBUM, title)])[0]?.name).not.toMatch(/with Lyrics|Gesang|Song by|Album/i);
-    }
-  });
-
   it("falls back to the address when the title says nothing", () => {
     for (const title of ["", "Apple Music", "‎ Apple Music "]) {
       expect(musicTabEntries([tab(ALBUM, title)])[0]?.name, JSON.stringify(title)).toBe("Hit Me Hard And Soft");

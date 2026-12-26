@@ -1,3 +1,4 @@
+import { setImmediate } from "node:timers";
 import { describe, expect, it } from "vitest";
 import {
   BridgeClient,
@@ -40,8 +41,15 @@ class FakeSocket implements SocketLike {
   }
 }
 
+/**
+ * Let the client finish what it is doing. Its longest wait is a proof, so each turn makes one too: that keeps up
+ * with a busy machine, where a fixed pause would not, and costs far less than Windows' 15 ms timers.
+ */
 const flush = async (): Promise<void> => {
-  for (let i = 0; i < 8; i++) await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  for (let i = 0; i < 8; i++) {
+    await computeProof(SECRET, "client", SERVER_NONCE, CLIENT_NONCE);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  }
 };
 
 function setup(over: { secret?: string | null } = {}) {

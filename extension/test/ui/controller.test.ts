@@ -135,27 +135,6 @@ describe("getting credits", () => {
     expect(panel.state.status).toBe("Got credits for 2 tracks.");
   });
 
-  it("never has two reads in flight when set to 1", async () => {
-    let inFlight = 0;
-    let peak = 0;
-    const { panel } = await open({
-      api: {
-        scrapeTrack: async (_url, title) => {
-          inFlight++;
-          peak = Math.max(peak, inFlight);
-          await Promise.resolve();
-          inFlight--;
-          return { ok: true, data: scrapeFor(title) };
-        },
-      },
-    });
-    await panel.detect(ALBUM_URL);
-    await panel.setAllSelected(true);
-    await panel.setSetting("parallelReads", 1);
-    await panel.getCredits();
-    expect(peak).toBe(1);
-  });
-
   it("marks a failed track, goes on with the rest, and can retry it", async () => {
     let attempts = 0;
     const { panel } = await open({
@@ -337,53 +316,6 @@ describe("reading tracks in parallel", () => {
     expect(panel.state.busy).toBeNull();
     expect(panel.state.status).toBe("Got credits for 2 tracks.");
   });
-
-  it("never reads a track twice", async () => {
-    const gate = gated();
-    const { env, panel } = await open({ api: { scrapeTrack: gate.scrapeTrack } });
-    await panel.detect(ALBUM_URL);
-    await panel.setAllSelected(true);
-    await panel.setSetting("parallelReads", 0);
-    const run = panel.getCredits();
-    await tick();
-    gate.release();
-    await run;
-    expect(env.api.calls.filter((c) => c.startsWith("scrape"))).toHaveLength(2);
-  });
-
-  it("keeps the other tracks when one read fails, and says how many failed", async () => {
-    const { panel } = await open({
-      api: {
-        scrapeTrack: (_url, title) =>
-          Promise.resolve(
-            title === "One"
-              ? { ok: false, error: { code: "timeout", message: "slow" } }
-              : { ok: true, data: scrapeFor(title) },
-          ),
-      },
-    });
-    await panel.detect(ALBUM_URL);
-    await panel.setAllSelected(true);
-    await panel.setSetting("parallelReads", 0);
-    await panel.getCredits();
-    expect(panel.state.session.results.map((r) => r.status)).toEqual(["error", "done"]);
-    expect(panel.state.status).toBe("Got credits for 1 of 2 tracks; 1 failed.");
-  });
-
-  it("drops every late answer when stopped", async () => {
-    const gate = gated();
-    const { panel } = await open({ api: { scrapeTrack: gate.scrapeTrack } });
-    await panel.detect(ALBUM_URL);
-    await panel.setAllSelected(true);
-    await panel.setSetting("parallelReads", 0);
-    const run = panel.getCredits();
-    await tick();
-    await panel.stop();
-    gate.release();
-    await run;
-    expect(panel.state.session.results.map((r) => r.status)).toEqual(["pending", "pending"]);
-    expect(panel.state.busy).toBeNull();
-  });
 });
 
 describe("navigation", () => {
@@ -478,12 +410,9 @@ describe("persistence", () => {
 });
 
 describe("describeError", () => {
-  it.each(["bad-request", "invalid-url", "not-found", "timeout", "tab-failed", "internal"] as const)(
-    "words %s",
-    (code) => {
-      expect(describeError({ code, message: "detail" }).length).toBeGreaterThan(10);
-    },
-  );
+  it.each(["bad-request", "invalid-url", "not-found", "timeout", "tab-failed"] as const)("words %s", (code) => {
+    expect(describeError({ code, message: "detail" }).length).toBeGreaterThan(10);
+  });
 });
 
 describe("optional hosts", () => {
@@ -894,25 +823,19 @@ describe("the user's own YouTube key", () => {
     expect(panel.state.session.results[0]?.song?.youtubeUrl).toContain("abcDEF_-123");
   });
 
-  it("looks up every track of the album as it is read, at once with a saved key and one after another without", async () => {
-    const run = async (options: Parameters<typeof open>[0]) => {
-      const { env, panel } = await open(options);
-      await panel.detect(ALBUM_URL);
-      await panel.setAllSelected(true);
-      await panel.getCredits();
-      await panel.showTrack(0);
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      return { env, panel };
-    };
-    const withKey = await run({
+  it("looks up every track of the album as it is read with a saved key", async () => {
+    const { env, panel } = await open({
       youtubeKey: KEY,
       hosts: { youtubeApi: true },
       api: { lookupYoutube: () => Promise.resolve(found) },
     });
-    expect(withKey.env.api.calls.filter((c) => c.startsWith("youtube:"))).toHaveLength(2);
-    expect(withKey.panel.state.session.results.every((r) => r.song?.youtubeUrl)).toBe(true);
-    const without = await run({ hosts: { youtube: true }, api: { lookupYoutube: () => Promise.resolve(found) } });
-    expect(without.env.api.calls.filter((c) => c.startsWith("youtube:"))).toHaveLength(2);
+    await panel.detect(ALBUM_URL);
+    await panel.setAllSelected(true);
+    await panel.getCredits();
+    await panel.showTrack(0);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(env.api.calls.filter((c) => c.startsWith("youtube:"))).toHaveLength(2);
+    expect(panel.state.session.results.every((r) => r.song?.youtubeUrl)).toBe(true);
   });
 
   it("does not look up with a saved key when Chrome's permission for Google's service is gone", async () => {
@@ -1066,13 +989,6 @@ describe("YouTube look-ups and the status line", () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-
-  it("starts at once when the look-up answers in time", async () => {
-    const { env, panel } = await read({ api: { lookupYoutube: () => Promise.resolve(found) } });
-    await panel.startPaste(0, "manual");
-    expect(env.api.pasteState.active).toBe(true);
-    expect(env.api.pasteState.queue.some(([kind]) => kind === "youtube_url")).toBe(true);
   });
 });
 

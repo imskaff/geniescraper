@@ -33,7 +33,7 @@ const PAIRS: readonly [string, string, number, string][] = [
   ["text", "surface-hi", 4.5, "text in inputs and on hover"],
   ["muted", "bg", 4.5, "help text"],
   ["muted", "surface", 4.5, "help text on cards"],
-  ["muted", "surface-hi", 4.5, "help text on hover"],
+  ["muted", "surface-hi", 4.5, "help text on hover, and the off automatic button at rest"],
   ["accent-ink", "accent", 4.5, "primary button text"],
   ["accent-ink", "accent-hover", 4.5, "primary button text on hover"],
   // The automatic button's gradient flows through every one of these, so its text must read on each.
@@ -46,14 +46,13 @@ const PAIRS: readonly [string, string, number, string][] = [
   ["accent-ink", "magic-soft-2", 4.5, "off automatic button text on the second light colour"],
   ["accent-ink", "magic-soft-3", 4.5, "off automatic button text on the third light colour"],
   ["accent-ink", "magic-soft-4", 4.5, "off automatic button text on the fourth light colour"],
-  ["muted", "surface-hi", 4.5, "off automatic button text at rest"],
   ["danger", "bg", 4.5, "error text"],
   ["danger", "surface", 4.5, "error text on cards"],
   ["ok", "bg", 4.5, "success text"],
   ["ok", "surface", 4.5, "success text on cards"],
   ["warn", "bg", 4.5, "needs-a-look text"],
   ["warn", "surface", 4.5, "needs-a-look text on cards"],
-  ["link", "bg", 4.5, "links"],
+  ["link", "bg", 4.5, "links, and the selected track edge"],
   ["link", "surface", 4.5, "links on cards"],
   ["nav", "bg", 4.5, "the main menu button"],
   ["nav", "surface-hi", 4.5, "the main menu button on hover"],
@@ -61,7 +60,6 @@ const PAIRS: readonly [string, string, number, string][] = [
   ["control-border", "surface-hi", 3, "input edges"],
   ["focus", "bg", 3, "focus ring on the page"],
   // The focus ring is offset outside controls, so it is always drawn on the page background.
-  ["link", "bg", 3, "selected track edge"],
 ];
 
 describe.each([

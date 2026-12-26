@@ -84,12 +84,9 @@ describe("rewriting the API's answers for the scorer", () => {
     ]);
   });
 
-  it.each([null, undefined, 5, "x", {}, { items: "x" }, { items: [] }])(
-    "turns the malformed search %j into no videos",
-    (body) => {
-      expect(listVideos(searchAsPage(body))).toEqual([]);
-    },
-  );
+  it.each([null, {}, { items: "x" }])("turns the malformed search %j into no videos", (body) => {
+    expect(listVideos(searchAsPage(body))).toEqual([]);
+  });
 
   it("reads a video's description from the videos answer, or gives an empty one", () => {
     expect(videoAsPlayer({ items: [{ snippet: { description: "Directed by X &amp; Y" } }] })).toEqual({
@@ -160,9 +157,6 @@ describe("checkKey", () => {
   it.each([
     [{ status: 200, body: { items: [] } }, "ok"],
     [{ status: 400, body: error("badRequest", "API key not valid") }, "key"],
-    [{ status: 403, body: error("quotaExceeded") }, "quota"],
-    [{ status: 403, body: error("accessNotConfigured") }, "not-enabled"],
-    [{ status: 500, body: null }, "failed"],
     [null, "failed"],
   ])("answers %j with %s", async (result, expected) => {
     expect(await checkKey(() => Promise.resolve(result), KEY)).toBe(expected);

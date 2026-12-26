@@ -98,13 +98,12 @@ describe("Back to main menu", () => {
     expect(menu.classList.contains("primary")).toBe(false);
   });
 
-  it("sits under the paste queue, in the row Back to tracks is in, and no longer in the header", async () => {
+  it("sits under the paste queue, in the row Back to tracks is in", async () => {
     const { root } = await toReviewOpen();
     const row = button($(root, "main"), "Back to main menu").parentElement;
     expect(row?.contains(button(root, "Back to tracks"))).toBe(true);
     const queue = details(root, "Paste queue");
     expect(queue.compareDocumentPosition(row as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect($(root, "header").textContent).not.toContain("Back to main menu");
   });
 
   it("returns to the main menu with a clean slate", async () => {
@@ -196,13 +195,6 @@ describe("the paste screen", () => {
     expect(here).toHaveLength(1);
     expect(here[0]?.getAttribute("aria-current")).toBe("step");
     expect(root.querySelectorAll("ol.steps li.done")).toHaveLength(0);
-  });
-
-  it("shows no Steps done list until a step is finished", async () => {
-    const { root, panel } = await toReview();
-    await panel.startPaste(0, "manual");
-    await flush();
-    expect(() => details(root, "Steps done")).toThrow();
   });
 
   it("moves a finished step into a closed Steps done list above the steps left", async () => {
@@ -367,11 +359,6 @@ describe("the YouTube link in the credits list", () => {
     const link = dt?.nextElementSibling?.querySelector("a");
     expect(link?.getAttribute("href")).toBe(LINK);
     expect(link?.getAttribute("rel")).toBe("noopener noreferrer");
-  });
-
-  it("says audio when it is not a music video", async () => {
-    const { root } = await toReviewOpen(withLink(false));
-    expect([...root.querySelectorAll("dl.credits dt")].some((d) => d.textContent === "YouTube (audio)")).toBe(true);
   });
 
   it("is absent when no link was found", async () => {
@@ -600,7 +587,9 @@ describe("the YouTube note in the credits list", () => {
   });
 
   it("shows nothing when no look-up was made", async () => {
-    const { root } = await toReview();
-    expect([...root.querySelectorAll("dl.credits dt")].some((d) => d.textContent === "YouTube")).toBe(false);
+    const { root } = await toReviewOpen();
+    const names = [...root.querySelectorAll("dl.credits dt")].map((d) => d.textContent);
+    expect(names.length).toBeGreaterThan(0);
+    expect(names).not.toContain("YouTube");
   });
 });

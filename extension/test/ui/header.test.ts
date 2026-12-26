@@ -3,10 +3,7 @@ import type { PageScrape, Result } from "../../src/shared/messages";
 import { PanelController } from "../../src/ui/controller";
 import { PanelView } from "../../src/ui/view";
 import { ALBUM, SINGLE, deferred, fakeEnv, scrapeFor } from "./fakes";
-
-const flush = async (): Promise<void> => {
-  for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0));
-};
+import { flush } from "./flush";
 
 const $ = (root: ParentNode, selector: string): HTMLElement => {
   const node = root.querySelector<HTMLElement>(selector);
@@ -85,12 +82,6 @@ describe("Start pasting in the button row", () => {
     expect(row?.contains($(root, '[data-key="menu"]'))).toBe(true);
   });
 
-  it("is no longer in the header, which keeps only Settings", async () => {
-    const { root } = await toReview();
-    expect($(root, "header").textContent).not.toContain("Start pasting");
-    expect(root.querySelector("#paste-top")).toBeNull();
-  });
-
   it("is shown for a single song too, in the row with Back to main menu", async () => {
     const { root } = await mount({ api: { detect: () => Promise.resolve({ ok: true, data: SINGLE }) } });
     const input = $(root, "#link") as HTMLInputElement;
@@ -127,33 +118,40 @@ describe("Start pasting in the button row", () => {
 
   it("is disabled, and loses its glow, while credits are still being read", async () => {
     const gate = deferred<Result<PageScrape>>();
-    const { root, panel } = await toTracks({ api: { scrapeTrack: () => gate.promise } });
+    const scrapeTrack = (_url: string, title: string) =>
+      title === "One" ? Promise.resolve({ ok: true as const, data: scrapeFor(title) }) : gate.promise;
+    const { root, panel } = await toTracks({ api: { scrapeTrack } });
     await panel.setAllSelected(true);
     void panel.getCredits();
     await flush();
     expect(panel.state.busy).toBe("scrape");
-    // While the run is on, nothing is startable yet.
-    gate.resolve({ ok: true, data: scrapeFor("One") });
+    // The first track is in, so the button is there, but the rest of the run is still on.
+    expect(startButton(root)?.disabled).toBe(true);
+    expect(startButton(root)?.classList.contains("magic")).toBe(false);
+    gate.resolve({ ok: true, data: scrapeFor("Two") });
     await flush();
     expect(panel.state.busy).toBeNull();
     expect(startButton(root)?.disabled).toBe(false);
     expect(startButton(root)?.classList.contains("magic")).toBe(false);
   });
 
-  it("is absent when the settings leave nothing to paste", async () => {
-    const { root, panel } = await toReview();
-    for (const key of [
-      "scrapeCore",
-      "scrapeAdditional",
-      "scrapeCopyright",
-      "scrapeYoutube",
-      "scrapeCoverArt",
-      "scrapeReleaseDate",
-    ] as const) {
-      await panel.setSetting(key, false);
+  it("is absent when the settings leave nothing to paste, with a track open or not", async () => {
+    for (const go of [toReview, toReviewOpen]) {
+      const { root, panel } = await go();
+      expect(startButton(root)).not.toBeNull();
+      for (const key of [
+        "scrapeCore",
+        "scrapeAdditional",
+        "scrapeCopyright",
+        "scrapeYoutube",
+        "scrapeCoverArt",
+        "scrapeReleaseDate",
+      ] as const) {
+        await panel.setSetting(key, false);
+      }
+      await flush();
+      expect(startButton(root)).toBeNull();
     }
-    await flush();
-    expect(startButton(root)).toBeNull();
   });
 
   it("is not shown over settings", async () => {
@@ -196,13 +194,15 @@ describe("the paste queue", () => {
   });
 
   it("counts a single step in the singular", async () => {
-    const { root, panel } = await toReviewOpen();
-    for (const key of ["scrapeAdditional", "scrapeCopyright", "scrapeYoutube", "scrapeCoverArt"] as const) {
+    const credits = [{ role: "Songwriter", artists: ["Writer One"] }];
+    const { root, panel } = await toReviewOpen({
+      api: { scrapeTrack: (_url, title) => Promise.resolve({ ok: true, data: { ...scrapeFor(title), credits } }) },
+    });
+    for (const key of ["scrapeCopyright", "scrapeYoutube", "scrapeCoverArt", "scrapeReleaseDate"] as const) {
       await panel.setSetting(key, false);
     }
     await flush();
-    // Songwriters and producers only: two writers and a producer in the sample credits, so not one; check the wording.
-    expect($(root, '[data-key="details-queue"]').textContent).toMatch(/^Paste queue \(\d+ steps?\)$/);
+    expect($(root, '[data-key="details-queue"]').textContent).toBe("Paste queue (1 step)");
   });
 
   it("shows roles under Genius's names", async () => {

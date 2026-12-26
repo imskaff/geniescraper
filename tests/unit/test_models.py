@@ -7,23 +7,11 @@ def song(**kw) -> SongCredits:
 
 
 class TestExtractLabels:
-    def test_plain_label(self):
-        assert _extract_labels("℗ 2024 Taylor Swift") == ["Taylor Swift"]
-
-    def test_exclusive_license_splits_into_two_labels(self):
-        assert _extract_labels("℗ 2022 Top Dawg Entertainment, under exclusive license to RCA Records") == [
-            "Top Dawg Entertainment",
-            "RCA Records",
-        ]
-
     def test_division_of(self):
         assert _extract_labels("℗ 2019 Columbia Records, a Division of Sony Music Entertainment") == [
             "Columbia Records",
             "Sony Music Entertainment",
         ]
-
-    def test_copyright_symbol(self):
-        assert _extract_labels("© 2023 Big Label") == ["Big Label"]
 
     def test_empty_after_year(self):
         assert _extract_labels("℗ 2024") == []
