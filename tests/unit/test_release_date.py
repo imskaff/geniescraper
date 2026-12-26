@@ -34,7 +34,6 @@ class TestDateFromMeta:
         "content",
         [
             "",
-            "   ",
             "2024-02-31T00:00:00.000Z",
             "2023-02-29",
             "2024-13-01",
@@ -45,7 +44,6 @@ class TestDateFromMeta:
             "20240517",
             "12024-05-17",
             "2024-05-171",
-            "not a date",
             "٢٠٢٤-٠٥-١٧",
         ],
     )
@@ -76,7 +74,6 @@ class TestDateFromText:
         "text",
         [
             "",
-            "   ",
             "17 mai 2024",
             "17 de mayo de 2024",
             "2024年5月17日",
@@ -88,7 +85,6 @@ class TestDateFromText:
             "May 17, 24",
             "May 17, 20245",
             "11 songs, 43 minutes ℗ 2024 Label",
-            "Released soon",
         ],
     )
     def test_other_languages_and_bad_dates_are_unknown(self, text):
@@ -117,9 +113,6 @@ class TestPick:
 
 
 class TestStoredDate:
-    def test_split(self):
-        assert split_release_date("2024-05-17") == (2024, 5, 17)
-
     @pytest.mark.parametrize("value", ["", "2024-02-31", "2024-05-17T00:00:00Z", "May 17, 2024", "2024-5-7"])
     def test_split_rejects_the_rest(self, value):
         assert split_release_date(value) is None

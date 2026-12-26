@@ -19,8 +19,12 @@ async def browser():
 
 @pytest.fixture
 async def load_fixture(browser):
-    """Return a coroutine that opens tests/fixtures/<name> in a fresh offline page."""
-    context = await browser.new_context(offline=True, java_script_enabled=False)
+    """Return a coroutine that opens tests/fixtures/<name> in a fresh offline page.
+
+    JavaScript stays on: the saved pages hold no scripts, but the parser's own waits run in the page, and
+    with JavaScript off the "cards settled" wait can only end by running out its 10 seconds.
+    """
+    context = await browser.new_context(offline=True)
 
     async def _load(name: str):
         page = await context.new_page()

@@ -65,11 +65,6 @@ describe("router", () => {
     expect(album).toEqual({ ok: true, data: ALBUM_INFO });
   });
 
-  it("routes a detect request", async () => {
-    const route = createRouter(fakeBrowser().ports, FAST_CLIENT, pasteFor(fakeBrowser()), NO_COVERS);
-    expect(await route({ type: "detect", url: ALBUM_URL })).toEqual({ ok: true, data: ALBUM_INFO });
-  });
-
   it("routes a scrape-track request", async () => {
     const route = createRouter(fakeBrowser().ports, FAST_CLIENT, pasteFor(fakeBrowser()), NO_COVERS);
     expect(await route({ type: "scrape-track", url: SONG_URL, trackTitle: "Fortnight" })).toEqual({

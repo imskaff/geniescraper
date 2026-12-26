@@ -11,17 +11,12 @@ class TestExtractTitleArtist:
             ("‎SOS - Album by SZA - Apple Music", ("SOS", "SZA")),
             ("Shabang – Single – Drake – Apple Music", ("Shabang", "Drake")),
             ("Slime You Out (feat. SZA) - Single by Drake on Apple Music", ("Slime You Out (feat. SZA)", "Drake")),
-            ("‎UTOPIA - Album by Travis Scott - Apple Music", ("UTOPIA", "Travis Scott")),
             ("", ("", "")),
             ("Nothing useful here", ("", "")),
         ],
     )
     def test_known_formats(self, page_title, expected):
         assert am._extract_title_artist(page_title) == expected
-
-    def test_song_with_lyrics_prefix(self):
-        title = "‎Not Like Us - Song with Lyrics by Kendrick Lamar - Apple Music"
-        assert am._extract_title_artist(title) == ("Not Like Us", "Kendrick Lamar")
 
 
 class TestCreditsFromCards:

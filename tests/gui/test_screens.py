@@ -619,19 +619,6 @@ def test_dropping_the_link_gives_the_keys_back(walk):
     assert walk["link"]["hooks_after_drop"] > 0
 
 
-def _has_removed_option(texts: list[str]) -> bool:
-    return any(word in text.lower() for text in texts for word in ("auto-tab", "auto-confirm", "autotab"))
-
-
-def test_auto_tab_and_auto_confirm_are_gone_from_settings_and_the_assistant(walk):
-    from utils.config import Settings
-
-    assert "auto_tab" not in Settings.model_fields and "auto_enter" not in Settings.model_fields
-    assert not _has_removed_option(walk["settings_texts"])
-    assert not _has_removed_option(walk["unlinked"]["texts"])
-    assert not _has_removed_option(walk["compact_texts"])
-
-
 def test_the_hotkey_path_always_confirms_and_always_tabs(walk):
     path = walk["hotkey_path"]
     assert path["name"] == ["ctrl+v", "enter", "tab", "tab", "enter"]

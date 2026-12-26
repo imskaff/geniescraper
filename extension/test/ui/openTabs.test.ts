@@ -5,10 +5,7 @@ import type { OpenTab } from "../../src/core/musicTabs";
 import { PanelController } from "../../src/ui/controller";
 import { PanelView } from "../../src/ui/view";
 import { ALBUM, SINGLE, fakeEnv } from "./fakes";
-
-const flush = async (): Promise<void> => {
-  for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0));
-};
+import { flush } from "./flush";
 
 const $ = (root: ParentNode, selector: string): HTMLElement => {
   const node = root.querySelector<HTMLElement>(selector);
@@ -157,12 +154,13 @@ describe("the open Apple Music pages on the link screen", () => {
   });
 
   it("cannot be pressed while a page is being read", async () => {
-    const { root, panel } = await mount({ openTabs: tabs([ALBUM.url, "Demo Album"]) });
+    const { root, panel } = await mount({
+      openTabs: tabs([ALBUM.url, "Demo Album"]),
+      api: { detect: () => new Promise(() => undefined) },
+    });
     void panel.detect(ALBUM.url);
     await flush();
-    const maybe = root.querySelector<HTMLButtonElement>('[data-key="open-page-0"]');
-    // Either the list is gone with the screen, or its buttons are off while the read runs.
-    expect(maybe === null || maybe.disabled).toBe(true);
+    expect(($(root, '[data-key="open-page-0"]') as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("is not on the other screens", async () => {

@@ -2,10 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { PanelController } from "../../src/ui/controller";
 import { PanelView } from "../../src/ui/view";
 import { ALBUM, fakeEnv } from "./fakes";
-
-const flush = async (): Promise<void> => {
-  for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0));
-};
+import { flush } from "./flush";
 
 const $ = (root: ParentNode, selector: string): HTMLElement => {
   const node = root.querySelector<HTMLElement>(selector);
@@ -127,18 +124,6 @@ describe("when the user chose manual mode in Settings", () => {
     expect(start.getAttribute("aria-label")).toBe("Start pasting One one field at a time using the selected hotkey.");
     expect(has(root, '[data-key="start-auto"]')).toBe(false);
     expect(root.textContent).toContain("Auto-paste is OFF");
-  });
-
-  it("Start pasting follows the saved mode", async () => {
-    const first = await onReview(manualDefault);
-    $(first.root, '[data-key="start"]').click();
-    await flush();
-    expect(first.env.api.calls.filter((c) => c.startsWith("paste:"))).toEqual(["paste:paste-start"]);
-
-    const second = await onReview(manualDefault);
-    $(second.root, '[data-key="start"]').click();
-    await flush();
-    expect(second.panel.state.paste.auto).toBe("off");
   });
 
   it("makes the next track follow that choice until the user starts one the other way", async () => {

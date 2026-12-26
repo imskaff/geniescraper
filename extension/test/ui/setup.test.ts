@@ -279,11 +279,9 @@ describe("the look-ups step", () => {
     expect($(root, "main").textContent).toContain("YouTube links: not looked up");
   });
 
-  it("has the YouTube box, which asks Chrome inside the click, and no Deezer box (Deezer is always the fallback)", async () => {
+  it("has the YouTube box, which asks Chrome inside the click", async () => {
     const { root, env } = await mount({ firstRun: true });
     await goTo(root, 3);
-    expect(root.querySelector('[data-key="host-deezer"]')).toBeNull();
-    expect(root.textContent).not.toContain("Deezer");
     const youtube = box(root, "host-youtube");
     youtube.checked = true;
     youtube.dispatchEvent(new Event("change", { bubbles: true }));
@@ -353,20 +351,6 @@ describe("the summary", () => {
     }
     await goTo(root, SETUP_STEPS - 1);
     expect($(root, "main").textContent).toContain("Pasting: nothing is selected yet.");
-  });
-});
-
-describe("no way to run it again", () => {
-  it("is not offered in Settings, and there is no 'Use recommended' anywhere", async () => {
-    const { root } = await mount({ settings: { scrapeCore: false } });
-    await press(root, "Settings");
-    expect(has(root, "Run the setup again")).toBe(false);
-    expect(root.textContent).not.toContain("setup again");
-    const fresh = await mount({ firstRun: true });
-    for (let i = 0; i < SETUP_STEPS; i++) {
-      expect(has(fresh.root, "Use recommended")).toBe(false);
-      if (i < SETUP_STEPS - 1) await press(fresh.root, i === 0 ? "Get started" : "Next");
-    }
   });
 });
 
