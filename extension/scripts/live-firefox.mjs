@@ -341,9 +341,10 @@ try {
       if (!summary) await sleep(150);
     }
     check(`${name}: one track was read and the credits shown`, summary);
+    // An Apple page is fetched, and opened only when that fails, so for Apple no window at all is right too.
     check(
-      `${name}: a reader window opened (minimized) while reading`,
-      seen.windows > 0 && seen.minimized,
+      `${name}: the reader window, if one is needed, opened minimized`,
+      seen.windows > 0 ? seen.minimized : name === "Apple Music",
       [...seen.urls].join(", "),
     );
     await sleep(1500);

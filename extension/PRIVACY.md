@@ -64,7 +64,8 @@ Spotify sees this as a visit from your browser, including any cookies you alread
 The extension never signs in, never types a password, and never reads your library, playlists or account.
 Spotify pages are read one at a time with a pause between them, and reading stops for a while if Spotify shows a captcha.
 Spotify's credits box does not show the song's release date or ISRC, so the extension does not fill them from Spotify, and the panel says so beside the credits.
-Apple Music pages are opened in a minimized window of your own browser (a background tab if that is not possible), as if you had visited them, and closed again when read.
+An Apple Music album or song page is first downloaded by the extension itself, straight from `music.apple.com` and without your cookies, and only its public credits text is read.
+If that does not work, the page is opened in a minimized window of your own browser (a background tab if that is not possible), as if you had visited it, and closed again when read.
 Because that is a real visit, Apple Music sees it as it would see any visit from your browser, including any cookies you already have for it; the extension reads only the page's public credits text.
 The side panel also lists the Apple Music album and song pages you already have open (their addresses and titles, read from your own tabs with the access to `music.apple.com` the extension already has), so you can pick one.
 It lists your open Spotify track and album pages the same way, labelled with their source.
