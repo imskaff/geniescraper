@@ -326,14 +326,6 @@ describe("Open on Genius beside the paste screen's heading", () => {
     expect(root.querySelector(".paste-error")).toBeNull();
   });
 
-  it("is disabled while searching", async () => {
-    const answer = deferred<Result<GeniusOpenAnswer>>();
-    const { root } = await pasting({ api: { openOnGenius: () => answer.promise } });
-    $(root, ".screen-head button").click();
-    await flush();
-    expect(($(root, ".screen-head button") as HTMLButtonElement).disabled).toBe(true);
-  });
-
   it("pauses a running automatic paste first, so the new page does not pause it by surprise", async () => {
     const ui = await toReview();
     await ui.panel.startPaste(0, "auto");

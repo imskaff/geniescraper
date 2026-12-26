@@ -96,13 +96,34 @@ def _cover() -> Image.Image:
     return img
 
 
-def walk_screens(on_screen: Callable[[Any, str], None]) -> None:
-    """Open the App and drive it through every screen, calling on_screen(app, name) on each."""
+# Far beyond any monitor, and inside the range Windows accepts for a window position.
+OFF_SCREEN = 20_000
+
+
+def walk_screens(on_screen: Callable[[Any, str], None], *, off_screen: bool = False) -> None:
+    """
+    Open the App and drive it through every screen, calling on_screen(app, name) on each.
+
+    With off_screen the windows stay out of sight and never ask for the keyboard, so the walk neither disturbs whoever
+    is using the computer nor is disturbed by them: a window they minimise hides every widget from then on.
+    """
     with _stubbed_side_effects():
-        _walk(on_screen)
+        _walk(on_screen, off_screen)
 
 
-def _walk(on_screen: Callable[[Any, str], None]) -> None:
+def _keep_out_of_the_way(app: Any) -> None:
+    """Leave the keyboard to the user, and come back if the window is minimised anyway ("Show desktop" does it)."""
+    from gui import settings_window
+
+    def restore(event: Any) -> None:
+        if event.widget is app and app.state() == "iconic":
+            app.after_idle(app.deiconify)
+
+    app.bind("<Unmap>", restore, add="+")
+    settings_window.SettingsWindow.focus_force = lambda self: None
+
+
+def _walk(on_screen: Callable[[Any, str], None], off_screen: bool) -> None:
     from gui.app import App
 
     song = load_golden("eilish-hmhas-t3").model_copy(
@@ -117,7 +138,11 @@ def _walk(on_screen: Callable[[Any, str], None]) -> None:
         cover_art_url=song.cover_art_url,
     )
     errors: list[BaseException] = []
+    if off_screen:
+        config.settings.win_x = config.settings.win_y = OFF_SCREEN  # restored with the other settings afterwards
     app = App(start_link=False)
+    if off_screen:
+        _keep_out_of_the_way(app)
     app.report_callback_exception = lambda exc, val, tb: errors.append(val)
 
     def screen(name: str, window: Any = None) -> None:

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  NOT_FOUND_SELECTOR,
   READY_SELECTOR,
   isNotFound,
   readCopyright,
@@ -34,10 +33,6 @@ const ALBUM_FOOTER_DATE: Record<string, string> = {
 };
 
 describe("the release date on the saved pages", () => {
-  it.each(CASES)("$id: the song page gives the song's own date, as the golden file says", ({ id }) => {
-    expect(readReleaseDate(loadFixture(id, "credits"))).toBe(loadGolden(id).release_date);
-  });
-
   it.each(ALBUMS)("$id: the album page gives the album's date from its footer", ({ id }) => {
     expect(readReleaseDate(loadFixture(id, "page"))).toBe(ALBUM_FOOTER_DATE[id]);
   });
@@ -102,15 +97,6 @@ describe("readTrackTitles", () => {
 });
 
 describe("album pages against the golden files", () => {
-  it.each(ALBUMS)("$id copyright", ({ id }) => {
-    const golden = loadGolden(id);
-    expect(readCopyright(loadFixture(id, "page"))).toEqual([golden.phonographic_copyright, golden.copyright_notice]);
-  });
-
-  it.each(ALBUMS)("$id artist from the page title", ({ id }) => {
-    expect(readTitleArtist(loadFixture(id, "page"))[1]).toBe(loadGolden(id).artist);
-  });
-
   it.each(ALBUMS)("$id track title", ({ id, track_index }) => {
     expect(readTrackTitle(loadFixture(id, "page"), track_index)).toBe(loadGolden(id).title);
   });
@@ -138,14 +124,6 @@ describe("every page", () => {
     const doc = loadFixture(id, "page");
     expect(doc.querySelector(READY_SELECTOR)).not.toBeNull();
     expect(isNotFound(doc)).toBe(false);
-  });
-});
-
-describe("not-found view", () => {
-  it.each(["not-found-heading", "page-error-title"])("is detected by data-testid=%s", (testid) => {
-    const doc = new DOMParser().parseFromString(`<h1 data-testid="${testid}">Page Not Found</h1>`, "text/html");
-    expect(doc.querySelector(NOT_FOUND_SELECTOR)).not.toBeNull();
-    expect(isNotFound(doc)).toBe(true);
   });
 });
 

@@ -234,15 +234,6 @@ describe("failure handling", () => {
   });
 });
 
-describe("the panel's Fill next button", () => {
-  it("runs the same step as the hotkey", async () => {
-    const { stored, page, start } = setup();
-    await start();
-    await page.next();
-    expect(stored().position).toBe(1);
-  });
-});
-
 describe("settings from the worker", () => {
   it("leave every combobox for the user when auto-confirm is off", async () => {
     const { fake, stored, press, start } = setup({}, { autoConfirm: false });

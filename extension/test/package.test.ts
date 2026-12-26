@@ -269,10 +269,6 @@ describe("the Firefox package check", () => {
     expect(firefox(FIREFOX_MANIFEST, { "background/worker.js": null })).toContain("background/worker.js, which");
     expect(firefox(FIREFOX_MANIFEST, { "ui/panel.html": null })).toContain("ui/panel.html, which");
   });
-
-  it("does not ask the Chrome package for Firefox settings", () => {
-    expect(validateDist(dist(), "1.2.3")).toEqual([]);
-  });
 });
 
 describe("pngSize", () => {

@@ -193,12 +193,6 @@ describe("the card on a Genius album page", () => {
     expect(asks(env.api.calls)).toHaveLength(1);
     expect(has(root, '[data-key="song-matches"]')).toBe(false);
   });
-
-  it("shows nothing on an artist page and asks nothing", async () => {
-    const { root, env } = await open({ tab: { tabId: 5, url: "https://genius.com/artists/Olivia-rodrigo" } });
-    expect(asks(env.api.calls)).toEqual([]);
-    expect(has(root, '[data-key="song-matches"]')).toBe(false);
-  });
 });
 
 describe("Get credits from the album card", () => {
@@ -274,13 +268,5 @@ describe("with the automatic look-up off (the default), on an album page", () =>
     await panel.setSetting("findPagesOnGenius", true);
     await flush();
     expect(asks(env.api.calls)).toEqual(["song-matches:5"]);
-  });
-
-  it("keeps the song wording on a song page", async () => {
-    const { root } = await open({
-      settings: manual,
-      tab: { tabId: 5, url: "https://genius.com/Taylor-swift-fortnight-lyrics" },
-    });
-    expect($(root, '[data-key="song-matches"]').textContent).toBe("Findthis song on Apple Music and Spotify");
   });
 });

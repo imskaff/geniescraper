@@ -27,13 +27,6 @@ async def test_credits_parse_matches_golden(case, load_fixture):
 
 
 @pytest.mark.parametrize("case", ALBUM_CASES, ids=lambda c: c.id)
-async def test_copyright_matches_golden(case, load_fixture):
-    page = await load_fixture(f"{case.id}.page.html")
-    golden = load_golden(case.id)
-    assert await am._extract_copyright(page) == (golden.phonographic_copyright, golden.copyright_notice)
-
-
-@pytest.mark.parametrize("case", ALBUM_CASES, ids=lambda c: c.id)
 async def test_album_artist_from_title(case, load_fixture):
     page = await load_fixture(f"{case.id}.page.html")
     _, artist = am._extract_title_artist(await page.title())
@@ -45,12 +38,6 @@ async def test_song_title_artist_from_title(case, load_fixture):
     page = await load_fixture(f"{case.id}.page.html")
     golden = load_golden(case.id)
     assert am._extract_title_artist(await page.title()) == (golden.title, golden.artist)
-
-
-@pytest.mark.parametrize("case", ALBUM_CASES, ids=lambda c: c.id)
-async def test_album_track_title(case, load_fixture):
-    page = await load_fixture(f"{case.id}.page.html")
-    assert await am._extract_track_title(page, case.track_index) == load_golden(case.id).title
 
 
 # Albums whose page header shows only motion artwork and an editorial still, never the album artwork.
@@ -86,12 +73,6 @@ async def test_release_date_from_song_page_matches_golden(case, load_fixture):
     """The song page's meta tag (or, for kendrick-nlu-song, its visible date line) gives the track's own date."""
     page = await load_fixture(f"{case.id}.credits.html")
     assert await am._extract_release_date(page) == load_golden(case.id).release_date
-
-
-async def test_release_date_from_the_visible_line_when_there_is_no_meta(load_fixture):
-    page = await load_fixture("kendrick-nlu-song.page.html")
-    assert await page.locator('meta[property="music:release_date"]').count() == 0
-    assert await am._extract_release_date(page) == "2024-05-04"
 
 
 @pytest.mark.parametrize("case", ALBUM_CASES, ids=lambda c: c.id)

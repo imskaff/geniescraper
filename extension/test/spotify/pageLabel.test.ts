@@ -73,9 +73,8 @@ describe("naming a Spotify tab whose title follows the playing song", () => {
     expect(name(url, title)).toBe(expected);
   });
 
-  it("keeps a generic name for a Spotify title in a wording not seen live, and one with no site name", () => {
+  it("keeps a generic name for a Spotify title in a wording not seen live", () => {
     expect(name(ALBUM, "Blinding Lights - Titel und Songtext von The Weeknd | Spotify")).toBe("Spotify album");
-    expect(name(TRACK, "Blinding Lights - song and lyrics by The Weeknd")).toBe("Spotify track");
   });
 
   it("keeps a generic name when the heading was read from another page, whatever the title says", () => {

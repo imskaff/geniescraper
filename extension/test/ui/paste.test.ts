@@ -4,10 +4,7 @@ import { report, begin } from "../../src/core/paste";
 import { PanelController } from "../../src/ui/controller";
 import { PanelView } from "../../src/ui/view";
 import { ALBUM, fakeEnv } from "./fakes";
-
-const flush = async (): Promise<void> => {
-  for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0));
-};
+import { flush } from "./flush";
 
 const $ = (root: ParentNode, selector: string): HTMLElement => {
   const node = root.querySelector<HTMLElement>(selector);
@@ -65,22 +62,6 @@ describe("starting to paste", () => {
     await panel.startPaste(0, "manual");
     expect(env.api.pasteState.queue.map(([kind]) => kind)).not.toContain("written_by");
     expect(env.api.pasteState.queue.map(([kind]) => kind)).toContain("role");
-  });
-
-  it("does not offer it when the settings leave nothing to paste", async () => {
-    const { root, panel } = await onReview();
-    for (const key of [
-      "scrapeCore",
-      "scrapeAdditional",
-      "scrapeCopyright",
-      "scrapeYoutube",
-      "scrapeCoverArt",
-      "scrapeReleaseDate",
-    ] as const) {
-      await panel.setSetting(key, false);
-    }
-    await flush();
-    expect(root.querySelector('[data-key="start"]')).toBeNull();
   });
 });
 

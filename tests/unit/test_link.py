@@ -318,9 +318,9 @@ def test_commands_do_nothing_without_a_bridged_run():
     rig = rig_started(secret=SECRET)
     assert not rig.link.command("skip")
     rig.begun()
+    assert not rig.link.command("nonsense")
     rig.bridge.drop()
     assert not rig.link.command("skip")
-    assert rig.link.command("nonsense") is False
 
 
 def test_a_refused_command_is_shown():

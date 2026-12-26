@@ -77,6 +77,69 @@ export async function suggestionsFor(
   return optionsOf(input);
 }
 
+// ── text typed but not chosen yet ─────────────────────────────────────────
+//
+// Genius's artist and role fields turn whatever text is left in them into a brand new entry the moment they lose the
+// focus, even when the same name is in the suggestions. Switching tab or window does that too, and the new entry looks
+// exactly like the existing artist. So while a field holds text the extension typed, it is not told of the lost focus.
+
+interface Typed {
+  input: HTMLInputElement;
+  text: string;
+  /** False once Genius turned out to have no such name: then making a new entry is the user's to decide. */
+  wantsExisting: boolean;
+  /** The field lost the focus and was not told. */
+  held: boolean;
+}
+
+let typed: Typed | null = null;
+const guarded = new WeakSet<Document>();
+
+/** The focus itself moves as always; only the field's own reaction to it is kept back. */
+function onFocusOut(event: Event): void {
+  if (!typed?.text || event.target !== typed.input || typed.input.value !== typed.text) return;
+  // When the whole page loses the focus, the field stays the page's active element; when the user goes to something
+  // else on the page, it does not.
+  const pageLeft = typed.input.ownerDocument.activeElement === typed.input;
+  if (!pageLeft && !typed.wantsExisting) return;
+  typed.held = true;
+  event.stopPropagation();
+}
+
+/** From here until it is chosen, changed or cleared, `text` in `input` is not made into a new entry by a lost focus. */
+export function guardTyped(input: HTMLInputElement, text: string): void {
+  const doc = input.ownerDocument;
+  if (!guarded.has(doc)) {
+    guarded.add(doc);
+    doc.addEventListener("focusout", onFocusOut, true);
+  }
+  typed = { input, text, wantsExisting: true, held: typed?.input === input && typed.held };
+}
+
+/** Genius has no exact match for the typed text: leaving the field on the page may make a new entry, as Genius does. */
+export function allowNewEntry(): void {
+  if (typed) typed.wantsExisting = false;
+}
+
+/** Tell a field, now empty, of the lost focus it was not told of. Left out, it would go on acting as focused. */
+export function endGuard(): void {
+  const last = typed;
+  typed = null;
+  if (!last?.held || last.input.value !== "") return;
+  const doc = last.input.ownerDocument;
+  if (doc.activeElement === last.input && doc.hasFocus()) return;
+  last.input.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+}
+
+/**
+ * The next step is starting: text whose existing entry was never chosen is taken back, or it would become a new one.
+ * A skipped step (`skipped`) takes its text back whatever Genius had for it.
+ */
+export function dropUnchosen(skipped = false): void {
+  if (typed?.text && (typed.wantsExisting || skipped) && typed.input.value === typed.text) setValue(typed.input, "");
+  endGuard();
+}
+
 /** Move the focus to `option` with ArrowDown/ArrowUp, then press Enter. False when it could not be reached. */
 export async function chooseOption(
   input: HTMLInputElement,
@@ -91,6 +154,8 @@ export async function chooseOption(
   for (let step = 0; step <= options.length; step++) {
     const focused = input.getAttribute("aria-activedescendant");
     if (focused === option.id) {
+      // Choosing makes a role field drop the focus by itself, which it has to notice.
+      if (typed?.input === input) typed.text = "";
       pressKey(input, "Enter");
       return true;
     }

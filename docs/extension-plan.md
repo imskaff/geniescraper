@@ -253,7 +253,7 @@ Playwright forces pages to report `visibilityState: "visible"` and focus, so it 
 
 - The UI is a Chrome side panel (`side_panel.default_path`, opened by the toolbar button). The popup fallback for Safari stays an open item.
 - State lives in a controller that takes the worker, storage and the active tab as injected ports, so the whole flow runs in tests; the view only renders it and uses `textContent` and attributes, never markup.
-- The working session (album, picked tracks, credits, screen) is kept in `chrome.storage.session`, so closing the panel loses nothing; a track that was mid-read when the panel closed is read again on reopening.
+- The working session (album, picked tracks, credits, screen) is kept in `chrome.storage.session`, so closing the panel loses nothing; a track that was mid-read when the panel closed is read again on reopening. Each track has its own key, written only by the panel that owns the list (it holds a Web Lock on the owner's name while it is open), so reading a long album does not rewrite it for every track and panels in two windows cannot mix their tracks; the panel that saved last is the one read back.
 - Only the five scrape toggles are settings in this slice, because they are the only ones with an effect yet; hotkeys, auto-confirm, autocomplete wait and auto-tab arrive with the Genius fill in slice 6.
 - Single-track pages skip the track picker; tracks Apple gives no page are listed, disabled and labelled.
 - Accessibility: one `h1`, a focused `h2` on every screen change, labelled controls, never-rebuilt status and alert regions, focus kept across re-renders, `aria-invalid` on a rejected link, `prefers-color-scheme` and `prefers-reduced-motion` handled.
