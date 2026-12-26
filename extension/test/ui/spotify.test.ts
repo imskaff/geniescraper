@@ -4,10 +4,7 @@ import type { AlbumInfo, PageScrape } from "../../src/shared/messages";
 import { PanelController, describeError } from "../../src/ui/controller";
 import { PanelView } from "../../src/ui/view";
 import { ALBUM, fakeEnv } from "./fakes";
-
-const flush = async (): Promise<void> => {
-  for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0));
-};
+import { flush } from "./flush";
 
 const $ = (root: ParentNode, selector: string): HTMLElement => {
   const node = root.querySelector<HTMLElement>(selector);
@@ -200,9 +197,9 @@ describe("open Spotify tabs", () => {
       env.openTabs[0] = { ...unnamed, pageTitle: "Heavy Is The Crown by Cordae" };
       await vi.advanceTimersByTimeAsync(1100);
       expect(panel.state.appleTabs.map((entry) => entry.name)).toEqual(["Heavy Is The Crown by Cordae"]);
-      const reads = env.openTabs.length;
+      const read = vi.spyOn(env, "appleTabs");
       await vi.advanceTimersByTimeAsync(5000);
-      expect(env.openTabs.length).toBe(reads);
+      expect(read).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }

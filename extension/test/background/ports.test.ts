@@ -72,7 +72,6 @@ describe("opening a page to read", () => {
   });
 
   it("says so when the browser gives back no id at all", async () => {
-    stubChrome({ windowsCreate: () => Promise.reject(new Error("x")), tabId: undefined });
     vi.stubGlobal("chrome", {
       windows: { create: () => Promise.reject(new Error("x")) },
       tabs: { create: () => Promise.resolve({}) },

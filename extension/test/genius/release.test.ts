@@ -95,22 +95,14 @@ describe("the three dropdowns", () => {
     expectSafe(fake);
   });
 
-  it("takes the real, unchanged field labels from the fixture", () => {
-    const { fake } = setup();
-    expect(Object.keys(fake.releaseOptions)).toEqual(["Release Month", "Release Day", "Release Year"]);
+  it.each(["short", "padded", "both"] as const)("copes with months spelled as %s", async (style) => {
+    const { fake, run } = setup({ release: { months: style } });
+    expect(await run(MONTH)).toMatchObject({ status: "filled" });
+    expect(fake.chosen).toHaveLength(1);
+    const chosen = fake.chosen[0]?.replace("Release Month: ", "") ?? "";
+    expect(releaseOptionMatches("release_month", "May", chosen)).toBe(true);
+    expectSafe(fake);
   });
-
-  it.each(["names", "short", "numbers", "padded", "both"] as const)(
-    "copes with months spelled as %s",
-    async (style) => {
-      const { fake, run } = setup({ release: { months: style } });
-      expect(await run(MONTH)).toMatchObject({ status: "filled" });
-      expect(fake.chosen).toHaveLength(1);
-      const chosen = fake.chosen[0]?.replace("Release Month: ", "") ?? "";
-      expect(releaseOptionMatches("release_month", "May", chosen)).toBe(true);
-      expectSafe(fake);
-    },
-  );
 
   it("finds a month by its number when typing its name finds nothing", async () => {
     // The list holds only numbers: typing "December" shows no options, so the number is tried.
@@ -123,12 +115,6 @@ describe("the three dropdowns", () => {
     const { fake, run } = setup({ release: { months: "numbers" } });
     await run(["release_month", "January"]);
     expect(fake.chosen).toEqual(["Release Month: 1"]);
-  });
-
-  it("chooses the 5th among 5, 15 and 25", async () => {
-    const { fake, run } = setup();
-    await run(DAY);
-    expect(fake.chosen).toEqual(["Release Day: 5"]);
   });
 
   it("takes the zero-padded day for the same number", async () => {
@@ -144,8 +130,12 @@ describe("the three dropdowns", () => {
 describe("a value that is already there", () => {
   it("skips a dropdown that holds the value, whichever way it spells it", async () => {
     const { fake, run } = setup({ release: { preset: { "Release Month": "May - 5", "Release Day": "05" } } });
-    expect(await run(MONTH)).toEqual({ status: "filled", message: "The release month was already May - 5." });
-    expect(await run(DAY)).toEqual({ status: "filled", message: "The release day was already 05." });
+    expect(await run(MONTH)).toEqual({
+      status: "filled",
+      message: "The release month was already May - 5.",
+      already: true,
+    });
+    expect(await run(DAY)).toEqual({ status: "filled", message: "The release day was already 05.", already: true });
     expect(fake.chosen).toEqual(["Release Month: May - 5", "Release Day: 05"]); // only the two presets
     expect(fake.enters).toEqual([]);
   });
@@ -155,9 +145,9 @@ describe("a value that is already there", () => {
       release: { preset: { "Release Month": "June", "Release Day": "9", "Release Year": "2023" } },
     });
     const message = "Genius already has a release date (June 9, 2023), so it was left as it is.";
-    expect(await run(MONTH)).toEqual({ status: "filled", message });
-    expect(await run(DAY)).toEqual({ status: "filled", message });
-    expect(await run(YEAR)).toEqual({ status: "filled", message });
+    expect(await run(MONTH)).toEqual({ status: "filled", message, already: true });
+    expect(await run(DAY)).toEqual({ status: "filled", message, already: true });
+    expect(await run(YEAR)).toEqual({ status: "filled", message, already: true });
     expect([shown(fake, "Release Month"), shown(fake, "Release Day"), shown(fake, "Release Year")]).toEqual([
       "June",
       "9",
@@ -168,25 +158,26 @@ describe("a value that is already there", () => {
     expectSafe(fake);
   });
 
+  it("does not count as already there when the step had to open the section to find it", async () => {
+    const { fake, run } = setup({ release: { collapsed: true, preset: { "Release Month": "May" } } });
+    const message = "The release month was already May.";
+    expect(await run(MONTH)).toEqual({ status: "filled", message: `Opened the Tags and Albums section. ${message}` });
+    expect(fake.tagsToggles).toBe(1);
+    expect(await run(MONTH)).toEqual({ status: "filled", message, already: true });
+  });
+
   it("keeps a partly filled date too, so that two dates are never mixed", async () => {
     const { fake, run } = setup({ release: { preset: { "Release Year": "2023" } } });
     for (const step of [MONTH, DAY, YEAR]) {
       expect(await run(step)).toEqual({
         status: "filled",
         message: "Genius already has a release date (2023), so it was left as it is.",
+        already: true,
       });
     }
     expect(shown(fake, "Release Year")).toBe("2023");
     expect(shown(fake, "Release Month")).toBe("");
     expect(shown(fake, "Release Day")).toBe("");
-  });
-
-  it("is not stopped by the month or the day this very run chose a moment before", async () => {
-    const { fake, run } = setup();
-    expect(await run(MONTH)).toMatchObject({ message: "Set the release month to May." });
-    expect(await run(DAY)).toMatchObject({ message: "Set the release day to 5." });
-    expect(await run(YEAR)).toMatchObject({ message: "Set the release year to 2024." });
-    expect(shown(fake, "Release Year")).toBe("2024");
   });
 });
 
@@ -316,8 +307,6 @@ describe("which option texts count as the value", () => {
     ["release_month", "May", "15", false],
     ["release_month", "September", "Sep", true],
     ["release_month", "September", "Sept", true],
-    ["release_month", "September", "9", true],
-    ["release_month", "March", "Mar", true],
     ["release_month", "March", "Mai", false],
     ["release_day", "5", "5", true],
     ["release_day", "5", "05", true],

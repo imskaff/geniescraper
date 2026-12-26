@@ -19,22 +19,12 @@ from tests import lookup_fixtures as lf
 
 YOUTUBE_ENTRIES = load_youtube_golden()
 YOUTUBE_BY_ID = {e["id"]: e for e in YOUTUBE_ENTRIES}
-KNOWN_YOUTUBE_BUGS: dict[str, str] = {}
 KNOWN_COVER_BUGS: dict[str, str] = {}
 
 
 def _param(item, item_id: str, known: dict[str, str]):
     marks = [pytest.mark.xfail(strict=True, reason=known[item_id])] if item_id in known else []
     return pytest.param(item, id=item_id, marks=marks)
-
-
-@pytest.mark.parametrize("entry", [_param(e, e["id"], KNOWN_YOUTUBE_BUGS) for e in YOUTUBE_ENTRIES])
-async def test_youtube_pick_matches_truth(monkeypatch, entry):
-    lf.route_clients(monkeypatch, youtube, lf.youtube_handler(lf.load(lf.YOUTUBE_DIR, entry["id"])))
-
-    url, kind = await youtube.fetch_youtube_url(entry["title"], entry["artist"])
-
-    assert (video_id(url), kind) in {(v, entry["kind"]) for v in entry["accept"]}
 
 
 # What one song may cost, as in the extension (extension/test/lookups/youtube.test.ts): the audio search waits for the

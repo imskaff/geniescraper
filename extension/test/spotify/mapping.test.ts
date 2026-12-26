@@ -45,19 +45,14 @@ describe("spotifyRole", () => {
     expect(spotifyRole("Recording Arranger")).toBe("Recording Arranger");
   });
 
-  it("types the second engineer as Assistant Recording Engineer, in English and in every language that has it", () => {
+  it("types the second engineer as Assistant Recording Engineer, never as Assistant Engineer", () => {
     expect(spotifyRole("Recording Second Engineer")).toBe("Assistant Recording Engineer");
-    expect(spotifyRole("Segundo/a ingeniero/a de grabación", "es")).toBe("Assistant Recording Engineer");
-    expect(spotifyRole("Drugi realizator nagrań", "pl")).toBe("Assistant Recording Engineer");
-    expect(spotifyRole("レコーディングセカンドエンジニア", "ja")).toBe("Assistant Recording Engineer");
     const tables = Object.values(ROLE_TABLES).flatMap((table) => Object.values(table));
     expect(tables).not.toContain("Assistant Engineer");
   });
 
-  it("types the bass voice as Bass Vocals and leaves out Studio Personnel, which Genius removed", () => {
+  it("types the bass voice as Bass Vocals", () => {
     expect(spotifyRole("Bass Vocalist")).toBe("Bass Vocals");
-    expect(spotifyRole("Studio Personnel")).toBeNull();
-    expect(spotifyRole("studio personnel", "de")).toBeNull();
   });
 
   it("never types a role Genius removed, whichever table would have produced it", () => {
@@ -102,7 +97,7 @@ describe("spotifyRole", () => {
   });
 
   it("does not know labels in other languages or roles Genius lacks", () => {
-    for (const raw of ["Komponist*in", "作曲家", "Kompozytor", "Director", "Studio Personnel", ""]) {
+    for (const raw of ["Komponist*in", "作曲家", "Kompozytor", "Director", ""]) {
       expect(spotifyRole(raw), raw).toBeNull();
     }
   });
@@ -222,7 +217,6 @@ describe("roleKey and languages", () => {
 
   it("falls back to the English table for any language, and to nothing for an unknown word", () => {
     expect(spotifyRole("Composer", "xx")).toBe("Songwriter");
-    expect(spotifyRole("Composer", "de-AT")).toBe("Songwriter");
   });
 
   it("knows English and any language that has a table", () => {

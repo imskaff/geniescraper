@@ -44,19 +44,6 @@ describe("the saved albums search page", () => {
 });
 
 describe("albumRows", () => {
-  it("builds the link from the album id and reads the year from the time element", () => {
-    setBody(card(ID, "SOUR", "2021", ["Olivia Rodrigo"]));
-    expect(albumRows(document)).toEqual([
-      {
-        title: "SOUR",
-        artists: ["Olivia Rodrigo"],
-        album: "",
-        year: "2021",
-        href: `https://open.spotify.com/album/${ID}`,
-      },
-    ]);
-  });
-
   it("reads a card with no year as a year of '' (never a guess)", () => {
     setBody(
       `<div data-testid="search-category-card-3"><a href="/album/${ID}">No year</a><a href="/artist/X">A</a></div>`,

@@ -3,10 +3,7 @@ import type { VideoKind } from "../../src/core/models";
 import { PanelController } from "../../src/ui/controller";
 import { PanelView } from "../../src/ui/view";
 import { ALBUM, fakeEnv } from "./fakes";
-
-const flush = async (): Promise<void> => {
-  for (let i = 0; i < 8; i++) await new Promise((resolve) => setTimeout(resolve, 0));
-};
+import { flush } from "./flush";
 
 const LINK = "https://www.youtube.com/watch?v=abcDEF_-123";
 

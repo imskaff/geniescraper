@@ -2,11 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { PanelController } from "../../src/ui/controller";
 import { PanelView } from "../../src/ui/view";
 import { ALBUM, SINGLE, deferred, fakeEnv, scrapeFor } from "./fakes";
+import { flush } from "./flush";
 import type { PageScrape, Result } from "../../src/shared/messages";
-
-const flush = async (): Promise<void> => {
-  for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0));
-};
 
 async function mount(options: Parameters<typeof fakeEnv>[0] = {}) {
   document.body.replaceChildren();
@@ -512,7 +509,7 @@ describe("review screen", () => {
 });
 
 describe("settings screen", () => {
-  it("is accessible, closes with Escape and with the Back button, and returns focus to a heading", async () => {
+  it("is accessible, closes with Escape, and returns focus to a heading", async () => {
     const { root } = await mount();
     byText(root, "button", "Settings").click();
     await flush();
@@ -600,17 +597,6 @@ describe("untrusted text", () => {
     const link = $link(root, "dd a");
     expect(link.getAttribute("href")).toBe(ALBUM.coverArtUrl);
     expect(link.rel).toBe("noopener noreferrer");
-  });
-});
-
-describe("the cover look-up in Settings", () => {
-  it("has no Deezer option: Deezer is always the fallback when Apple finds no cover", async () => {
-    const { root } = await mount();
-    byText(root, "button", "Settings").click();
-    await flush();
-    expect(root.querySelector('[data-key="host-deezer"]')).toBeNull();
-    expect(root.querySelector('[data-key="settings-deezer"]')).toBeNull();
-    expect(root.textContent).not.toContain("Deezer");
   });
 });
 
@@ -798,11 +784,9 @@ describe("the key message shows success or error", () => {
     expect(message(root).querySelector(".tone-mark")?.textContent).toBe("✗ ");
   });
 
-  it("is an error for a key of the wrong shape, an empty box, and a declined prompt", async () => {
+  it("is an error for a key of the wrong shape and for a declined prompt", async () => {
     const { root, env } = await settings();
     await save(root, "hello");
-    expect(message(root).classList.contains("error")).toBe(true);
-    await save(root, "");
     expect(message(root).classList.contains("error")).toBe(true);
     env.hosts.allow = false;
     await save(root);

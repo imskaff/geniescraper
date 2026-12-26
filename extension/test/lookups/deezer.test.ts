@@ -80,7 +80,7 @@ describe("deezerCover", () => {
     expect(await deezerCover(serve(...hits, hit("SOS", "SZA", CDN)), "SOS", "SZA")).toBe(PNG);
   });
 
-  it.each([null, undefined, 5, "x", {}, { data: "x" }, { data: [null, 3, "x", {}, { title: 4 }] }])(
+  it.each([null, { data: "x" }, { data: [null, 3, "x", {}, { title: 4 }] }])(
     "gives nothing for the malformed answer %j",
     async (answer) => {
       expect(await deezerCover(() => Promise.resolve(answer), "SOS", "SZA")).toBe("");

@@ -10,20 +10,39 @@ import type {
   SongMatchesAnswer,
   YoutubeAnswer,
 } from "../../src/shared/messages";
-import type { KeyValueStore, Stores } from "../../src/shared/storage";
+import type { SessionStore, Stores } from "../../src/shared/storage";
 import type { WorkerApi } from "../../src/ui/api";
 import type { OptionalHost } from "../../src/lookups/http";
 import type { OpenTab } from "../../src/core/musicTabs";
 import type { ActiveTab, Env, HostPermissions } from "../../src/ui/controller";
 
-export function memoryStore(initial: Record<string, unknown> = {}): KeyValueStore & { data: Map<string, unknown> } {
+export function memoryStore(
+  initial: Record<string, unknown> = {},
+): SessionStore & { data: Map<string, unknown>; held: Set<string> } {
   const data = new Map<string, unknown>(Object.entries(initial));
+  /** The names open panels have; a test closes a panel by taking its name out. */
+  const held = new Set<string>();
   return {
     data,
+    held,
     get: (key) => Promise.resolve(data.get(key)),
     set: (key, value) => {
       data.set(key, structuredClone(value));
       return Promise.resolve();
+    },
+    everything: () => Promise.resolve(structuredClone(Object.fromEntries(data))),
+    setAll: (items) => {
+      for (const [key, value] of Object.entries(items)) data.set(key, structuredClone(value));
+      return Promise.resolve();
+    },
+    remove: (keys) => {
+      for (const key of keys) data.delete(key);
+      return Promise.resolve();
+    },
+    hold: (name) => {
+      if (held.has(name)) return Promise.resolve(false);
+      held.add(name);
+      return Promise.resolve(true);
     },
   };
 }

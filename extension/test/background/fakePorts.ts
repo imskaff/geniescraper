@@ -1,4 +1,4 @@
-import type { BrowserPorts, TabState } from "../../src/background/ports";
+import type { BrowserPorts, FetchedPage, TabState } from "../../src/background/ports";
 import type { ClientTiming } from "../../src/background/providerClient";
 import type { AlbumInfo, ContentRequest, GeniusNotice, PageScrape } from "../../src/shared/messages";
 
@@ -30,6 +30,8 @@ export const PAGE_SCRAPE: PageScrape = {
 };
 
 export interface FakeBehaviour {
+  /** What the site answers to a fetched page; without it every fetch fails at once, so pages are read in a tab. */
+  page?: (url: string) => FetchedPage | "timeout" | null;
   /** Polls that report "loading" before a tab reports "complete". */
   loadingPolls?: number;
   neverLoads?: boolean;
@@ -79,6 +81,11 @@ export function fakeBrowser(behaviour: FakeBehaviour = {}): FakeBrowser {
     Promise.resolve({ ok: true, data: request.type === "apple/detect" ? ALBUM_INFO : PAGE_SCRAPE });
 
   const ports: BrowserPorts = {
+    fetchPage(url) {
+      if (!behaviour.page) return Promise.resolve(null);
+      log.push(`fetch:${url}`);
+      return Promise.resolve(behaviour.page(url));
+    },
     createTab(url, active) {
       log.push(`create:${url}:active=${String(active)}`);
       if (behaviour.createFails) return Promise.reject(new Error("tabs.create failed"));

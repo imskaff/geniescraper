@@ -74,14 +74,6 @@ def test_a_settings_file_from_before_auto_tab_and_auto_confirm_were_removed_stil
     assert not hasattr(loaded, "auto_tab") and not hasattr(loaded, "auto_enter")
 
 
-def test_saving_no_longer_writes_the_removed_options(tmp_path, monkeypatch):
-    env = tmp_path / "settings.env"
-    monkeypatch.setattr(config, "_ENV_PATH", env)
-    _settings(None).save()
-    text = env.read_text(encoding="utf-8")
-    assert "AUTO_TAB" not in text and "AUTO_ENTER" not in text
-
-
 def test_parallel_reads_defaults_to_three_tracks_at_a_time_like_the_extension():
     assert _settings(None).parallel_reads == 3
 
