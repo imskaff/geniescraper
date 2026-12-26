@@ -12,7 +12,11 @@ import { sleep } from "../apple/wait";
 import { MONTHS } from "../core/releaseDate";
 import { words } from "../core/text";
 import {
+  allowNewEntry,
   chooseOption,
+  dropUnchosen,
+  endGuard,
+  guardTyped,
   sameName,
   setValue,
   suggestionsFor,
@@ -81,13 +85,15 @@ async function fillCombobox(
     return { status: "filled", message: `${value} was already there.` };
   }
   bringIntoView(input);
+  guardTyped(input, value);
   const options = await suggestionsFor(input, value, ctx.timing);
+  const exact = options.find((option) => sameName(option.textContent, value));
+  if (!exact) allowNewEntry();
 
   if (!ctx.autoConfirm) {
     // Choosing by hand is what the setting asks for, so there is nothing to report; the step's instruction says it.
     return { status: "needs-choice", message: "" };
   }
-  const exact = options.find((option) => sameName(option.textContent, value));
   if (!exact) {
     // The live form always ends its list with a Create "..." entry; that is not a suggestion.
     const suggested = options.filter((option) => !/^Create\b/.test(option.textContent.trim()));
@@ -98,8 +104,10 @@ async function fillCombobox(
     return { status: "needs-choice", message };
   }
   if (!(await chooseOption(input, exact, ctx.timing)) || !(await waitForChip(box, value, ctx.timing))) {
+    guardTyped(input, value);
     return { status: "needs-choice", message: `Could not confirm ${value}. Choose it yourself, or press Skip.` };
   }
+  endGuard();
   return { status: "filled", message: `Added ${value}.` };
 }
 
@@ -418,6 +426,7 @@ export function isStepDone(doc: Document, item: QueueItem, before: readonly stri
 export function clearTyped(doc: Document, item: QueueItem, role?: string): void {
   const form = findForm(doc);
   if (!form) return;
+  dropUnchosen(true);
   if (isRoleStep(item[0])) {
     // The text is in the role field of whichever empty row the role went into.
     for (const row of creditRows(form)) {
@@ -433,6 +442,7 @@ export async function fillStep(item: QueueItem, ctx: FillContext): Promise<StepO
   const form = findForm(ctx.doc);
   if (!form) return { status: "unavailable", message: NO_FORM };
   const [kind, value] = item;
+  dropUnchosen();
 
   switch (kind) {
     case "written_by":
