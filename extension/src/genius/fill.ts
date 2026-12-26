@@ -43,8 +43,8 @@ import {
 } from "./selectors";
 
 export type StepOutcome =
-  /** The value is in the field (or was already there). */
-  | { status: "filled"; message: string }
+  /** The value is in the field. `already`: it was there before, and the step changed nothing on the form. */
+  | { status: "filled"; message: string; already?: true }
   /** The text is typed but the user has to choose: no exact match, or auto-confirm is off. */
   | { status: "needs-choice"; message: string }
   /** The form or field is not there to fill. */
@@ -78,7 +78,7 @@ async function fillCombobox(
   ctx: FillContext,
 ): Promise<StepOutcome> {
   if (chipTexts(box).some((chip) => sameName(chip, value))) {
-    return { status: "filled", message: `${value} was already there.` };
+    return { status: "filled", message: `${value} was already there.`, already: true };
   }
   bringIntoView(input);
   const options = await suggestionsFor(input, value, ctx.timing);
@@ -110,16 +110,22 @@ function lastRow(form: HTMLFormElement): CreditRow | undefined {
 /**
  * Open the additional credits when the form shows them collapsed behind "N additional roles" and Expand. Pressing
  * Expand only reveals what the song already has: it saves nothing. Resolves once the rows or the Add button are in
- * the page, or the time is up; with nothing collapsed it does nothing.
+ * the page, or the time is up; with nothing collapsed it does nothing. The answer is whether it pressed Expand.
  */
-async function openCredits(form: HTMLFormElement, ctx: FillContext): Promise<void> {
+async function openCredits(form: HTMLFormElement, ctx: FillContext): Promise<boolean> {
   const expander = creditsExpander(form);
-  if (!expander) return;
+  if (!expander) return false;
   expander.click();
   const deadline = Date.now() + ctx.timing.selectMs;
   while (Date.now() < deadline && creditRows(form).length === 0 && !addCreditsButton(form)) {
     await sleep(ctx.timing.pollMs);
   }
+  return true;
+}
+
+/** A step that opened a section did change the form, so it does not count as `already` whatever it found inside. */
+function afterOpening(opened: boolean, outcome: StepOutcome): StepOutcome {
+  return opened ? { status: outcome.status, message: outcome.message } : outcome;
 }
 
 /** The row the form already has for this role, wherever it is: a song pasted before keeps its rows. */
@@ -152,12 +158,13 @@ async function rowForNewRole(form: HTMLFormElement, ctx: FillContext): Promise<C
 function fillPlain(form: HTMLFormElement, name: string, value: string, label: string): StepOutcome {
   const input = plainInput(form, name);
   if (!input) return { status: "unavailable", message: `The ${label} field is not on the form.` };
+  const already = input.value === value;
   bringIntoView(input);
   input.focus();
   setValue(input, value);
   input.dispatchEvent(new Event("change", { bubbles: true }));
   return input.value === value
-    ? { status: "filled", message: `Set the ${label}.` }
+    ? { status: "filled", message: `Set the ${label}.`, ...(already ? { already } : {}) }
     : { status: "needs-choice", message: `Genius did not keep the ${label}. Paste it yourself: ${value}` };
 }
 
@@ -277,16 +284,21 @@ async function fillRelease(
 
   const current = singleValueText(box);
   if (releaseOptionMatches(kind, value, current)) {
-    return { status: "filled", message: `${prefix}The ${noun} was already ${current}.` };
+    return afterOpening(opened, {
+      status: "filled",
+      message: `${prefix}The ${noun} was already ${current}.`,
+      already: true,
+    });
   }
   // A date Genius already has is kept: it may be a better one than Apple's, and half of one date with half of
   // another would be wrong. Only dropdowns this run cannot have filled yet are looked at (see KEPT_BY).
   const kept = existingDate(form, kind);
   if (kept) {
-    return {
+    return afterOpening(opened, {
       status: "filled",
       message: `${prefix}Genius already has a release date (${kept}), so it was left as it is.`,
-    };
+      already: true,
+    });
   }
   bringIntoView(input);
 
@@ -445,8 +457,10 @@ export async function fillStep(item: QueueItem, ctx: FillContext): Promise<StepO
     case "role":
     case "copyright_role": {
       // A role the form already has is not added again: its artists go into the row it has.
-      await openCredits(form, ctx);
-      if (rowForRole(form, value)) return { status: "filled", message: `${value} was already there.` };
+      const opened = await openCredits(form, ctx);
+      if (rowForRole(form, value)) {
+        return afterOpening(opened, { status: "filled", message: `${value} was already there.`, already: true });
+      }
       const row = await rowForNewRole(form, ctx);
       if (!row) return { status: "unavailable", message: "Genius has no Add additional credits button on this form." };
       return fillCombobox(row.role, row.roleBox, value, ctx);
@@ -455,7 +469,7 @@ export async function fillStep(item: QueueItem, ctx: FillContext): Promise<StepO
     case "phonographic_copyright":
     case "copyright_notice": {
       // An artist step can come first when its role was skipped on a previous run: open the credits to look.
-      await openCredits(form, ctx);
+      const opened = await openCredits(form, ctx);
       const row = rowForArtist(form, ctx.role);
       if (!row) {
         return { status: "unavailable", message: "Add the role first: there is no additional credit to put this in." };
@@ -468,7 +482,7 @@ export async function fillStep(item: QueueItem, ctx: FillContext): Promise<StepO
           message: `The role for ${value} is not set. Choose the role on Genius, or press Skip.`,
         };
       }
-      return fillCombobox(row.artists, row.artistsBox, value, ctx);
+      return afterOpening(opened, await fillCombobox(row.artists, row.artistsBox, value, ctx));
     }
     case "youtube_url":
       return fillPlain(form, YOUTUBE_INPUT_NAME, value, "YouTube URL");
