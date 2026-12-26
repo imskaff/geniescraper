@@ -26,14 +26,18 @@ export interface Stores {
   session: SessionStore;
 }
 
-/** The browser gives a lock back when the page that has it closes, however it closes. */
+/**
+ * The browser gives a lock back when the page that has it closes, however it closes. Where there are no locks nobody
+ * gets the name, so every panel keeps to its own tracks.
+ */
 function hold(name: string): Promise<boolean> {
   return new Promise((resolve) => {
     const taken = (lock: Lock | null): Promise<void> | undefined => {
       resolve(lock !== null);
       return lock ? new Promise<void>(() => undefined) : undefined;
     };
-    navigator.locks.request(name, { ifAvailable: true }, taken).catch(() => {
+    const ask = async (): Promise<void> => navigator.locks.request(name, { ifAvailable: true }, taken);
+    ask().catch(() => {
       resolve(false);
     });
   });

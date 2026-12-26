@@ -1,7 +1,7 @@
 // How the panel's session is stored: a key per track, each panel writing only its own, whatever another window does.
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_SESSION, SESSION_KEY, type Session, type TrackResult } from "../../src/shared/session";
-import { SessionSaver, type SessionStore } from "../../src/shared/storage";
+import { chromeStores, SessionSaver, type SessionStore } from "../../src/shared/storage";
 import { ALBUM, memoryStore } from "./fakes";
 
 type MemoryStore = ReturnType<typeof memoryStore>;
@@ -253,5 +253,33 @@ describe("a store with a limit", () => {
     full = false;
     await saver.save({ ...listOf("A"), current: 1 });
     expect(await readBack(store)).toEqual({ ...listOf("A"), current: 1 });
+  });
+});
+
+describe("a browser without locks", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("still reads the stored session back, and keeps every panel to its own tracks", async () => {
+    const store = memoryStore();
+    vi.stubGlobal("navigator", {});
+    vi.stubGlobal("chrome", {
+      storage: {
+        sync: {},
+        session: {
+          get: async (key: string | null) => (key === null ? store.everything() : { [key]: await store.get(key) }),
+          set: (items: Record<string, unknown>) => store.setAll(items),
+          remove: (keys: string[]) => store.remove(keys),
+        },
+      },
+    });
+    const one = await opened(chromeStores().session);
+    await one.saver.save(listOf("A"));
+    const two = await opened(chromeStores().session);
+    expect(two.session).toEqual(listOf("A"));
+    await two.saver.save({ ...EMPTY_SESSION });
+    await one.saver.save(withTrack(listOf("A"), 0, (r) => ({ ...r })));
+    expect(await readBack(store)).toEqual(listOf("A"));
   });
 });
