@@ -13,9 +13,18 @@ export const NOT_FOUND_SELECTOR = '[data-testid="not-found-heading"], [data-test
 /** One row per track of an album tracklist. */
 export const TRACK_ROW_SELECTOR = '[data-testid="track-list-item"]';
 
+/**
+ * One grey bar per row of a list that Apple has not drawn yet: Apple's server sends them in place of every track of an
+ * album and every credit of a song, and its scripts swap them for the real rows one list at a time, in any order.
+ */
+const PLACEHOLDER_SELECTOR = ".placeholder-row";
+const SECTION_SELECTOR = '[data-testid="section-content"]';
+
 const RELEASE_META_SELECTOR = 'meta[property="music:release_date"]';
 const RELEASE_LINE_SELECTOR = '[data-testid="song-subtitle-release-date"]';
 const FOOTER_SELECTOR = '[data-testid="tracklist-footer-description"]';
+/** Only the English footer names the number of songs in a form that is read. */
+const FOOTER_COUNT = /\d+\s+songs?/;
 const TRACK_TITLE_SELECTORS = [
   '[data-testid="track-list-item"] [data-testid="track-title"]',
   ".songs-list-row__song-name",
@@ -53,6 +62,28 @@ function firstText(doc: Document, selectors: readonly string[]): string {
 /** True when Apple Music rendered its "Page Not Found" view. */
 export function isNotFound(doc: Document): boolean {
   return doc.querySelector(NOT_FOUND_SELECTOR) !== null;
+}
+
+/** True once the page has arrived whole and none of its lists is still waiting to be drawn. */
+export function isDrawn(doc: Document): boolean {
+  return doc.readyState !== "loading" && !doc.querySelector(PLACEHOLDER_SELECTOR);
+}
+
+/** True for a page built from the sections this reader knows. */
+export function hasSections(doc: Document): boolean {
+  return doc.querySelector(SECTION_SELECTOR) !== null;
+}
+
+/**
+ * True when a page without credit cards can be trusted to have none: it is drawn, and it has the sections of a page this
+ * reader knows, none of them an empty frame. The last part does not depend on the name of Apple's placeholders, so a
+ * renamed one is not mistaken for a song without credits. (The spacer below the credits is a single empty element.)
+ */
+export function isDrawnWithoutCredits(doc: Document): boolean {
+  const sections = [...doc.querySelectorAll(SECTION_SELECTOR)];
+  const isFrame = (el: Element): boolean =>
+    !el.textContent.trim() && [...el.children].some((child) => child.childElementCount > 0);
+  return isDrawn(doc) && hasSections(doc) && !sections.some(isFrame);
 }
 
 /** Page title and artist: from the document title, else from the page content. */
@@ -117,10 +148,15 @@ export function readTrackUrls(doc: Document, trackCount: number): string[] {
   });
 }
 
-/** Number of songs in the album footer ("12 songs, 45 minutes"); 1 for songs and singles without one. */
+/**
+ * Number of songs of an album: what the footer says ("12 songs, 45 minutes"), else, for a footer in another language
+ * ("17 Titel, 1 Stunde"), its rows. 1 for song pages, which have no footer.
+ */
 export function readTrackCount(doc: Document): number {
   const footer = doc.querySelector(FOOTER_SELECTOR);
-  return footer ? trackCountFromFooter(footer.textContent) : 1;
+  if (!footer) return 1;
+  if (FOOTER_COUNT.test(footer.textContent)) return trackCountFromFooter(footer.textContent);
+  return Math.max(1, doc.querySelectorAll(TRACK_ROW_SELECTOR).length);
 }
 
 /** The header artwork URLs in DOM order, then the legacy meta image tags. */
