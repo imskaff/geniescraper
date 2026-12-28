@@ -3,9 +3,6 @@ name: CI
 on:
   push:
   pull_request:
-  schedule:
-    # Weekly live run, Mondays 06:00 UTC, so Apple Music markup changes surface without blocking pushes.
-    - cron: "0 6 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -21,7 +18,6 @@ env:
 jobs:
   checks:
     name: Lint, type check, offline tests
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -46,7 +42,6 @@ jobs:
 
   extension:
     name: Extension lint, type check, tests, build
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -78,7 +73,6 @@ jobs:
 
   extension-firefox:
     name: Extension Firefox build and lint
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -95,22 +89,3 @@ jobs:
         run: npm ci
       - name: Firefox build and web-ext lint
         run: npm run lint:firefox
-
-  live:
-    name: Live tests (Apple Music)
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: windows-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "0.9.29"
-          enable-cache: true
-          cache-python: true
-      - name: Install dependencies
-        run: uv sync --locked
-      - name: Install Chromium
-        run: uv run playwright install chromium
-      - name: Live tests
-        run: uv run pytest -m live

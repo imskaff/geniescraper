@@ -306,11 +306,27 @@ async def _innertube(client: httpx.AsyncClient, endpoint: str, body: dict) -> di
     return data if isinstance(data, dict) else None
 
 
+def _description_from_next(data: dict) -> str:
+    """The description in an answer of the "next" endpoint, which fills the part below the player ('' if absent)."""
+    try:
+        contents = data["contents"]["twoColumnWatchNextResults"]["results"]["results"]["contents"]
+        for item in contents:
+            if "videoSecondaryInfoRenderer" in item:
+                return item["videoSecondaryInfoRenderer"]["attributedDescription"]["content"]
+    except (KeyError, TypeError):
+        pass
+    return ""
+
+
 async def _fetch_description(client: httpx.AsyncClient, video_id: str) -> str:
     """Return the description text of a YouTube video, or '' on failure."""
     data = await _innertube(client, "player", {"videoId": video_id})
     if data and isinstance(data.get("videoDetails"), dict):
         return data["videoDetails"].get("shortDescription", "")
+    # "player" is refused where YouTube suspects a bot (as on GitHub's servers).
+    description = _description_from_next(await _innertube(client, "next", {"videoId": video_id}) or {})
+    if description:
+        return description
     try:
         r = await client.get("https://www.youtube.com/watch", params={"v": video_id})
         r.raise_for_status()
