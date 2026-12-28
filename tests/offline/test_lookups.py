@@ -144,6 +144,31 @@ async def test_youtube_falls_back_to_the_pages_when_the_json_endpoints_refuse(mo
     assert "/results" in paths
 
 
+@pytest.mark.parametrize("case_id", ["kendrick-nlu-single", "extra-beyonce-halo", "extra-bts-dynamite"])
+async def test_youtube_reads_descriptions_elsewhere_when_the_player_endpoint_wants_a_sign_in(monkeypatch, case_id):
+    """GitHub's servers get this answer; these videos are only known to be music videos by their description."""
+    fixture = lf.load(lf.YOUTUBE_DIR, case_id)
+    sync_handler = lf.youtube_handler(fixture)
+
+    def handler(request):
+        if request.url.path == "/youtubei/v1/player":
+            return httpx.Response(200, json={"playabilityStatus": {"status": "LOGIN_REQUIRED"}})
+        if request.url.path == "/youtubei/v1/next":
+            text = fixture["watch"][json.loads(request.content)["videoId"]]["videoDetails"]["shortDescription"]
+            below = [{"videoPrimaryInfoRenderer": {}}, {"videoSecondaryInfoRenderer": {"attributedDescription": {}}}]
+            below[1]["videoSecondaryInfoRenderer"]["attributedDescription"]["content"] = text
+            results = {"results": {"results": {"contents": below}}}
+            return httpx.Response(200, json={"contents": {"twoColumnWatchNextResults": results}})
+        return httpx.Response(429) if request.url.path == "/watch" else sync_handler(request)
+
+    lf.route_clients(monkeypatch, youtube, handler)
+    entry = YOUTUBE_BY_ID[case_id]
+
+    url, kind = await youtube.fetch_youtube_url(entry["title"], entry["artist"])
+
+    assert (video_id(url), kind) in {(v, entry["kind"]) for v in entry["accept"]}
+
+
 async def test_youtube_gives_nothing_when_neither_the_endpoints_nor_the_pages_answer(monkeypatch):
     lf.route_clients(monkeypatch, youtube, lambda request: httpx.Response(403, text="<html>Sorry</html>"))
 
