@@ -11,6 +11,7 @@ from gui.logic import (
     queue_summary,
     url_hint,
 )
+from scraper.apple_music import PageTimeoutError
 
 
 @pytest.mark.parametrize(
@@ -51,6 +52,10 @@ def test_url_hint_guides_each_case():
 )
 def test_friendly_error(raw, starts):
     assert friendly_error(raw).startswith(starts)
+
+
+def test_a_page_that_was_not_drawn_in_time_asks_to_try_again():
+    assert friendly_error(str(PageTimeoutError())).startswith("Apple Music took too long to answer.")
 
 
 def test_queue_summary_counts_in_genius_terms():

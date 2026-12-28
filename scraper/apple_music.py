@@ -88,28 +88,55 @@ def _is_noise(line: str) -> bool:
 
 
 _CREDITS_TIMEOUT_MS = 10_000
+# Further wait for a page that is visibly still being drawn: more credits to come, or more discs of an album.
+_DRAW_TIMEOUT_MS = 20_000
 
-# True once the card count is the same on two consecutive animation frames: Apple Music renders
-# all cards in one batch, so an unchanged count means the list is complete, not half-rendered.
-_CARDS_SETTLED_JS = """() => {
-    const n = document.querySelectorAll('.artist-name').length;
-    const settled = n > 0 && window.__gsCardCount === n;
-    window.__gsCardCount = n;
-    return settled;
-}"""
+# Apple's server sends one grey placeholder row in place of every track and every credit; its scripts swap them
+# for the real rows one list at a time, in any order.  The page is drawn once it has arrived whole and none is left.
+_DRAWN_JS = "document.readyState !== 'loading' && !document.querySelector('.placeholder-row')"
+
+# True once the credits can be read: the page is drawn, and either its cards say the same on two consecutive
+# animation frames, or it is a song page without cards and without a section that is still an empty frame.
+# The empty-frame check keeps a renamed placeholder from passing for a song without credits.
+_CREDITS_DRAWN_JS = f"""() => {{
+    if (!({_DRAWN_JS})) return false;
+    const cards = Array.from(document.querySelectorAll('.artist-name, .artist-roles'), (el) => el.textContent);
+    if (cards.length) {{
+        const seen = JSON.stringify(cards);
+        const settled = window.__gsCards === seen;
+        window.__gsCards = seen;
+        return settled;
+    }}
+    const isFrame = (el) => !el.textContent.trim() && Array.from(el.children).some((c) => c.childElementCount > 0);
+    return !!document.querySelector('.song-header-page')
+        && !Array.from(document.querySelectorAll('[data-testid="section-content"]')).some(isFrame);
+}}"""
+
+# A drawn page that is not a song page: nothing on it says whether credits are still to come.
+_UNKNOWN_PAGE_JS = f"() => {_DRAWN_JS} && !document.querySelector('.song-header-page')"
+
+
+class PageTimeoutError(Exception):
+    """The page was still being drawn when the wait ended; reading it would report missing data as absent."""
+
+    def __init__(self) -> None:
+        super().__init__("Timed out: the Apple Music page did not finish loading.")
 
 
 async def _wait_for_credits(page: Page) -> None:
-    """Wait until the credit cards have rendered, bounded by _CREDITS_TIMEOUT_MS.
+    """Wait until every credit card is drawn.
 
-    Returns quietly on timeout (a track without credits) so the text fallback can still run.
+    Returns without cards for a song page that has none, and, after _CREDITS_TIMEOUT_MS, for a page this
+    reader does not know, so the text fallback can still run.  Raises PageTimeoutError if credits are still to come.
     """
-    try:
-        await page.locator(".artist-name").first.wait_for(state="attached", timeout=_CREDITS_TIMEOUT_MS)
-        await page.evaluate("() => { window.__gsCardCount = undefined; }")
-        await page.wait_for_function(_CARDS_SETTLED_JS, polling="raf", timeout=_CREDITS_TIMEOUT_MS)
-    except PWTimeout:
-        return
+    for timeout in (_CREDITS_TIMEOUT_MS, _DRAW_TIMEOUT_MS):
+        try:
+            await page.wait_for_function(_CREDITS_DRAWN_JS, polling="raf", timeout=timeout)
+            return
+        except PWTimeout:
+            if await page.evaluate(_UNKNOWN_PAGE_JS):
+                return
+    raise PageTimeoutError
 
 
 async def _parse_credits_page(page: Page, *, strategy_0_only: bool = False) -> list[Credit]:
@@ -447,12 +474,20 @@ _NOT_FOUND_MESSAGE = "Page not found. Check the URL and try again."
 async def _open(page: Page, url: str) -> None:
     """Navigate to an Apple Music page and wait until it is usable.
 
-    Raises PageNotFoundError as soon as Apple answers 404 or renders its not-found view.
+    Raises PageNotFoundError as soon as Apple answers 404 or renders its not-found view, and PageTimeoutError
+    if the page, or a disc of an album, is not drawn in time.
     """
     response = await page.goto(url, wait_until="domcontentloaded", timeout=30_000)
     if response is not None and response.status == 404:
         raise PageNotFoundError(_NOT_FOUND_MESSAGE)
     await _wait_for_page(page)
+    if "/album/" in url:
+        # Discs are drawn one at a time and not from the first: until all are there, rows are too few and
+        # their positions are not the track numbers.
+        try:
+            await page.wait_for_function(f"() => {_DRAWN_JS}", polling="raf", timeout=_DRAW_TIMEOUT_MS)
+        except PWTimeout:
+            raise PageTimeoutError from None
 
 
 # The page is usable once the hydrated tracklist (album) or the song header (song) is there.
@@ -466,13 +501,16 @@ async def _wait_for_page(page: Page) -> None:
     """Race the page-ready marker against the Apple Music 404 error element.
 
     For invalid URLs the error element is rendered by JS within ~1-2 s; racing
-    lets us bail out the moment it appears.  If neither shows up within the
-    bounded timeout the scrape carries on with whatever has rendered.
+    lets us bail out the moment it appears.  Raises PageTimeoutError if neither
+    shows up within the bounded timeout: such a page has nothing to read.
     """
     error_task = asyncio.create_task(
         page.wait_for_selector(_NOT_FOUND_SELECTOR, state="visible", timeout=_READY_TIMEOUT_MS)
     )
-    ready_task = asyncio.create_task(page.wait_for_selector(_READY_SELECTOR, timeout=_READY_TIMEOUT_MS))
+    # Attached, not visible: on a slow link the header is there long before the styles that make it visible.
+    ready_task = asyncio.create_task(
+        page.wait_for_selector(_READY_SELECTOR, state="attached", timeout=_READY_TIMEOUT_MS)
+    )
     await asyncio.wait({error_task, ready_task}, return_when=asyncio.FIRST_COMPLETED)
     for t in (error_task, ready_task):
         if not t.done():
@@ -483,6 +521,8 @@ async def _wait_for_page(page: Page) -> None:
             pass
     if await page.locator(_NOT_FOUND_SELECTOR).first.is_visible():
         raise PageNotFoundError(_NOT_FOUND_MESSAGE)
+    if await page.locator(_READY_SELECTOR).count() == 0:
+        raise PageTimeoutError
 
 
 _global_playwright = None
@@ -851,6 +891,10 @@ async def scrape(
                     "        Saved debug/page.html and debug/page.png for inspection."
                 )
         cover_art_url = await lookup_task or catalog.cover_url
+    except PageTimeoutError:
+        # No screenshot: on a page still loading it could hang and hide this error.
+        await asyncio.to_thread(_write_debug_html, Path("debug"), await page.content())
+        raise
     finally:
         lookup_task.cancel()
         await context.close()
